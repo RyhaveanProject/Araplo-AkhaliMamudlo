@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#14181b">
+<title>Kənd Yolu: 3D sürmə oyunu</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="load"><div class="lbox"><b>Kənd Yolu</b><div class="bar"><i id="lbar"></i></div><span id="ltxt">Xəritə yüklənir…</span></div></div>
+
+<main id="menu" class="scr" hidden>
+ <h1>Kənd Yolu</h1>
+ <p class="sub">Şüləver · Araplı · Yeni Mahmudlu · Yenikənd</p>
+ <nav>
+  <button id="bstart" class="plate"><i><svg viewBox="0 0 38 26" aria-hidden="true"><rect width="38" height="26" fill="#fff"/><path d="M16.4 0h5.2v26h-5.2zM0 10.4h38v5.2H0z" fill="#e3000f"/></svg>GE</i><span>Başla</span></button>
+  <button data-go="garage" class="row">Qaraj</button>
+  <button data-go="settings" class="row">Ayarlar</button>
+  <button data-go="about" class="row">Oyun haqqında</button>
+ </nav>
+ <p class="credit">© OpenStreetMap contributors · Microsoft ML Buildings · Copernicus Sentinel-2</p>
+</main>
+
+<section id="garage" class="scr" hidden>
+ <button class="back" data-go="menu">Geri</button>
+ <div class="gside">
+  <h2 id="gname"></h2><p id="gsub"></p>
+  <div class="stats" id="gstats"></div>
+  <div class="colors" id="gcolors" role="group" aria-label="Rəng"></div>
+  <label class="pl">Nömrə nişanı<canvas id="pprev" width="520" height="112"></canvas>
+  <input id="pinp" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AA-123-AA"></label>
+  <p id="pmsg" class="msg"></p>
+  <div class="two"><button id="prand" class="btn">Təsadüfi nömrə</button><button id="gdrive" class="btn hot">Bu maşınla sür</button></div>
+ </div>
+ <div class="glist" id="glist"></div>
+ <p class="ghint">Fırlatmaq üçün sürüşdür, yaxınlaşdırmaq üçün çarx və ya iki barmaq</p>
+</section>
+
+<section id="settings" class="scr panel" hidden><button class="back" data-go="back">Geri</button><h2>Ayarlar</h2><div id="sform"></div></section>
+<section id="about" class="scr panel" hidden><button class="back" data-go="back">Geri</button><h2>Oyun haqqında</h2><div class="txt">
+ <p>Marneuli bələdiyyəsindəki real kəndlər 1:1 ölçüdə: Şüləver, Daştəpə, Araplı, Yeni Mahmudlu, Yenikənd və Seyidqocalı. Yollar OpenStreetMap-dan, evlərin yeri və ölçüsü peyk əsaslı bina məlumatından, relyef hündürlük xəritəsindən, tarlaların rəngi Sentinel-2 peyk şəklindən gəlir.</p>
+ <p>Evlərin fasadı, damı və hasarları avtomatik qurulur, ona görə konkret ev real görünüşündən fərqlənə bilər.</p>
+ <h3>Klaviatura</h3>
+ <dl><dt>W A S D / oxlar</dt><dd>Qaz, əyləc, sükan. Tam dayananda S basılı saxla: geri</dd><dt>Boşluq</dt><dd>Əl əyləci</dd><dt>E / Q</dt><dd>Ötürməni qaldır / endir</dd><dt>G</dt><dd>Avtomat / mexanika</dd><dt>N</dt><dd>Neytral</dd><dt>Z / X / B</dt><dd>Sol / sağ dönmə siqnalı / qəza işığı</dd><dt>F</dt><dd>Faralar: sönük, yaxın, uzaq</dd><dt>H</dt><dd>Səs siqnalı</dd><dt>C</dt><dd>Kamera</dd><dt>M</dt><dd>Böyük xəritə</dd><dt>T</dt><dd>Günün vaxtı</dd><dt>V</dt><dd>Ev redaktoru</dd><dt>R</dt><dd>Maşını yola qaytar</dd><dt>Esc / P</dt><dd>Pauza</dd></dl>
+ <h3>Telefon</h3><p>Solda sükan çarxı, sağda qaz və əyləc. Giroskopu Ayarlardan və ya pauzadan aç: telefonu rahat tut, “Mərkəzlə” düyməsinə bas. Barmağın çarxda olanda giroskop gözləyir.</p>
+ <h3>Mənbələr</h3><p>Xəritə © OpenStreetMap contributors (ODbL), Microsoft ML Buildings (ODbL), Overture Maps. Ehtiva edir: dəyişdirilmiş Copernicus Sentinel məlumatı 2026. Teksturalar ambientCG (CC0). Səs yazıları və müəllifləri: CREDITS.md. Maşın modelləri real ölçülərə görə çəkilib, loqosuzdur və istehsalçılarla əlaqəsi yoxdur.</p></div></section>
+
+<div id="hud" hidden>
+ <canvas id="mini" width="320" height="320"></canvas>
+ <div id="obj"><b id="odist"></b><span id="otime"></span></div>
+ <div id="top"><button id="bcam" aria-label="Kamera">Kamera</button><button id="bmap" aria-label="Xəritə">Xəritə</button><button id="bpause" aria-label="Pauza">Pauza</button></div>
+ <div id="dash"><canvas id="speedo" width="520" height="520"></canvas></div>
+ <div id="tele"><canvas id="gmeter" width="140" height="140"></canvas><div id="drift"><b></b><span></span></div></div>
+<div id="perf"></div>
+ <div id="touch">
+  <div id="wheel"><svg viewBox="-100 -100 200 200"><circle r="86" fill="none" stroke="#0d0f11" stroke-width="21"/><circle r="86" fill="none" stroke="#3a4046" stroke-width="2"/><circle r="95.500" fill="none" stroke="#59616a" stroke-width="1.500"/><path d="M-78-10H78V12H-78zM-11 0H11V80H-11z" fill="#15181b"/><circle r="27" fill="#1c2024" stroke="#3a4046" stroke-width="2"/><path d="M-9-95H9V-77H-9z" fill="#f2b705"/></svg></div>
+  <button id="bl" class="ind" aria-label="Sol siqnal"><svg viewBox="0 0 24 24"><path d="M11 4v5h10v6H11v5L2 12z"/></svg></button><button id="br" class="ind" aria-label="Sağ siqnal"><svg viewBox="0 0 24 24"><path d="M13 4v5H3v6h10v5l9-8z"/></svg></button>
+  <button id="blight" class="sm">İşıq</button><button id="bhorn" class="sm">Siqnal</button><button id="bgyro" class="sm">Gyro</button><button id="bzero" class="sm" hidden>Mərkəzlə</button>
+  <div id="gear"><button data-g="R">R</button><button data-g="N">N</button><button data-g="D">D</button><button data-g="M">M</button></div>
+  <div id="seq" hidden><button id="gdn">−</button><button id="gup">+</button></div>
+  <button id="phb">Əl əyləci</button><button id="pbrake" class="ped"><span>Əyləc</span></button><button id="pgas" class="ped"><span>Qaz</span></button>
+ </div>
+</div>
+<section id="pause" class="scr" hidden><div class="pbox"><h2>Pauza</h2><button id="presume" class="btn hot">Davam et</button><button id="preset" class="btn">Yola qaytar</button><button id="pstart" class="btn">Başlanğıc nöqtəyə qayıt</button><button data-go="settings" class="btn">Ayarlar</button><button data-go="about" class="btn">İdarəetmə</button><button id="phouse" class="btn">Ev redaktoru</button><button id="pmenu" class="btn">Əsas menyu</button></div></section>
+<section id="edit" hidden><div id="eside"><div class="ehead"><h2>Ev redaktoru</h2><button id="eclose" class="btn">Bağla</button></div>
+<p id="ehint">Dəyişmək istədiyin evə toxun. Görünüşü fırlatmaq üçün sürüşdür, yaxınlaşdırmaq üçün çarx və ya iki barmaq, irəliləmək üçün yerə toxun.</p><div id="eform"></div>
+<div class="two2"><button id="eexp" class="btn hot">houses.json yüklə</button><label class="btn">Fayldan aç<input id="eimp" type="file" accept=".json,application/json" hidden></label></div><small>Dəyişikliklər bu brauzerdə saxlanılır. Hamı görsün deyə faylı repodakı assets/map/houses.json yerinə qoy.</small></div><input id="ephoto" type="file" accept="image/*" hidden></section>
+<div id="ewarp" hidden><p>Sarı nöqtələri divarın dörd küncünə çək: aşağı künclər yerdə, yuxarı künclər damın altında</p><canvas id="ecv"></canvas><div class="two2"><button id="ewno" class="btn">Ləğv et</button><button id="ewok" class="btn hot">Divara oturt</button></div></div>
+<div id="toast" role="status"></div>
+<section id="bigmap" hidden><canvas id="bm"></canvas><button id="bmclose" class="btn">Bağla</button></section>
+<script type="module" src="js/main.js"></script>
+<noscript>Bu oyun üçün JavaScript lazımdır.</noscript>
+</body></html>

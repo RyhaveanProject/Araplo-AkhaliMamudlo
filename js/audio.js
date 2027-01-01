@@ -1,0 +1,25 @@
+// Səs: yalnız real yazılar (bax CREDITS.md). Heç bir osilator/sintez yoxdur.
+import {S} from './settings.js';
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+export class Sound{
+ constructor(){this.buf=new Map();this.ready=false;this.set=null}
+ async init(){if(this.ctx){if(this.ctx.state!=='running')await this.ctx.resume().catch(()=>{});return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=this.ctx=new A({latencyHint:'interactive'});c.resume?.().catch(()=>{});
+  const g=(v,d)=>{const n=c.createGain();n.gain.value=v;n.connect(d);return n};this.comp=c.createDynamicsCompressor();this.comp.threshold.value=-12;this.comp.ratio.value=5;this.comp.connect(c.destination);this.master=g(S.volMaster,this.comp);this.eng=g(S.volEngine,this.master);this.fx=g(S.volFx,this.master);this.amb=g(S.volAmb,this.master);
+  this.lp=c.createBiquadFilter();this.lp.type='lowpass';this.lp.frequency.value=9000;this.lp.connect(this.eng);
+  try{this.man=await fetch('assets/snd/manifest.json').then(r=>r.json())}catch{return}
+  await Promise.all(Object.values(this.man.fx).map(f=>this.load(f.f)));this.loops={};for(const k of['skid','gravel','road','ambient','night'])if(this.man.fx[k])this.loops[k]=this.loop(this.man.fx[k],k==='ambient'||k==='night'?this.amb:this.fx);if(this.man.fx.horn)this.hornL=this.loop(this.man.fx.horn,this.fx);this.ready=true;if(this.want)this.engine(this.want)}
+ vol(){if(!this.ctx)return;this.master.gain.value=S.volMaster;this.eng.gain.value=S.volEngine;this.fx.gain.value=S.volFx;this.amb.gain.value=S.volAmb}
+ async load(f){if(this.buf.has(f))return this.buf.get(f);const p=fetch('assets/snd/'+f).then(r=>r.arrayBuffer()).then(b=>new Promise((r,j)=>this.ctx.decodeAudioData(b,r,j))).then(b=>{this.buf.set(f,b);return b}).catch(()=>null);this.buf.set(f,p);const b=await p;this.buf.set(f,b);return b}
+ loop(o,dst,rate=1){const b=this.buf.get(o.f);if(!b||b.then)return null;const s=this.ctx.createBufferSource(),g=this.ctx.createGain();s.buffer=b;s.loop=true;s.loopStart=o.pre;s.loopEnd=Math.min(b.duration,o.pre+o.len);s.playbackRate.value=rate;g.gain.value=0;s.connect(g);g.connect(dst);s.start(0,o.pre+Math.random()*o.len*.5);return{s,g,o}}
+ async engine(id){this.want=id;if(!this.ready||this.set===id)return;const m=this.man.engines[id];if(!m)return;await Promise.all(m.loops.map(l=>this.load(l.f)));if(this.want!==id)return;this.stopEngine();this.set=id;this.el=m.loops.map(l=>this.loop(l,this.lp)).filter(Boolean);this.em=m}
+ stopEngine(){if(this.el)for(const l of this.el){l.g.gain.setTargetAtTime(0,this.ctx.currentTime,.05);l.s.stop(this.ctx.currentTime+.4)}this.el=null;this.set=null}
+ // rpm üzrə bərabər güclü krosfeyd
+ update(o){if(!this.ready)return;const t=this.ctx.currentTime;const{rpm,load,ev,slip,surf,speed,inside,horn,paused,night}=o;
+  if(this.el){const L=this.el,n=L.length,x=Math.log(Math.max(300,rpm));let gs=L.map(()=>0);if(rpm<=L[0].o.rpm)gs[0]=1;else if(rpm>=L[n-1].o.rpm)gs[n-1]=1;else for(let i=0;i<n-1;i++){const a=Math.log(L[i].o.rpm),b=Math.log(L[i+1].o.rpm);if(x>=a&&x<=b){const k=(x-a)/(b-a);gs[i]=Math.cos(k*Math.PI/2);gs[i+1]=Math.sin(k*Math.PI/2)}}
+   const v=(paused||ev?0:1)*(.34+.66*load)*(inside?.62:.9)*(.72+.28*clamp(rpm/5000,0,1))*(this.em.gain||1);L.forEach((l,i)=>{l.s.playbackRate.setTargetAtTime(clamp(rpm/l.o.rpm,.3,3.2),t,.025);l.g.gain.setTargetAtTime(gs[i]*v,t,.035)});this.lp.frequency.setTargetAtTime((inside?1500:5200)+load*(inside?1800:9000),t,.06)}
+  const G=(k,v,r)=>{const l=this.loops[k];if(!l)return;l.g.gain.setTargetAtTime(paused?0:v,t,.05);if(r)l.s.playbackRate.setTargetAtTime(r,t,.08)};const hard=surf===0;const sk=clamp((slip-2.2)/7,0,1);G('skid',hard?sk*.75:0,.86+clamp(slip/30,0,.3));G('gravel',(surf>0?clamp(speed/14,0,1)*.55+sk*.35:0)*(surf===3?.7:1),.75+clamp(speed/40,0,.5));G('road',clamp(speed/38,0,1)**1.4*(inside?.55:.38),.75+clamp(speed/60,0,.55));G('ambient',night?0:.35*(inside?.35:1));G('night',night?.4*(inside?.35:1):0);if(this.hornL)this.hornL.g.gain.setTargetAtTime(horn&&!paused?.8:0,t,.012)}
+ play(k,v=1,r=1,pan=0){if(!this.ready)return;const o=this.man.fx[k];if(!o)return;const b=this.buf.get(o.f);if(!b||b.then)return;const s=this.ctx.createBufferSource(),g=this.ctx.createGain();s.buffer=b;s.playbackRate.value=r;g.gain.value=v;s.connect(g);if(pan&&this.ctx.createStereoPanner){const p=this.ctx.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);p.connect(this.fx)}else g.connect(this.fx);s.start()}
+ // ən yaxın NPC maşınının səsi
+ npc(c,dist,pan,id){if(!this.ready||!this.em)return;if(!this.nl){const m=this.man.engines.quiet4||this.man.engines[id];const l=m.loops[Math.min(1,m.loops.length-1)];this.load(l.f).then(()=>{if(this.nl)return;this.np=this.ctx.createStereoPanner?this.ctx.createStereoPanner():this.ctx.createGain();this.np.connect(this.fx);this.nl=this.loop(l,this.np)});return}const t=this.ctx.currentTime;this.nl.g.gain.setTargetAtTime(c?clamp(1-dist/38,0,1)**2*.5:0,t,.1);if(c){this.nl.s.playbackRate.setTargetAtTime(.75+c.v*.035,t,.15);this.np.pan?.setTargetAtTime(clamp(pan,-1,1),t,.08)}}
+ suspend(){this.ctx?.suspend?.()}resume(){this.ctx?.resume?.()}
+}
