@@ -27,7 +27,7 @@ export class Traffic{
    if(o.crash>0){ // vurulub: sürüşüb dayanır, qəza işıqları
     o.crash-=dt;const f=Math.exp(-dt*1.9);o.cvx*=f;o.cvz*=f;o.cw*=Math.exp(-dt*2.4);o.x+=o.cvx*dt;o.z+=o.cvz*dt;o.yaw+=o.cw*dt;o.vx=o.cvx;o.vz=o.cvz;o.v=0;o.il.visible=o.ir.visible=blink;o.tail.material=this.tailM[1];
     if(o.crash<=0){const r=nearRoad(o.x,o.z,14,true);if(r.e&&d>9){o.e=r.e;const sd=r.e.d[r.i-1]+(r.e.d[r.i]-r.e.d[r.i-1])*r.t;edgeAt(r.e,sd,0,o.out);o.rev=!r.e.o&&(-Math.sin(o.yaw)*o.out.dx-Math.cos(o.yaw)*o.out.dz)<0?1:0;o.s=o.rev?r.e.len-sd:sd;o.next=this.choose(o.e,o.rev);edgeAt(o.e,o.s,o.rev,o.out);o.off=(o.x-o.out.x)*-o.out.dz+(o.z-o.out.z)*o.out.dx;o.cvx=o.cvz=0}else o.crash=d<9?1.5:.5;if(!r.e)this.spawn(o,px,pz)}this.pose(o,dt);continue}
-   const e=o.e,lim=(LIM[M.cls[e.c]]||25)/3.6*o.skill;let acc=1.7*(1-Math.pow(o.v/lim,4)),left=e.len-o.s;
+   const e=o.e,lim=(e.ms||LIM[M.cls[e.c]]||25)/3.6*o.skill;let acc=1.7*(1-Math.pow(o.v/lim,4)),left=e.len-o.s;
    // döngə və qovşaq sürəti
    const look=Math.max(6,o.v*1.5);edgeAt(e,o.s,o.rev,o.out);const ox=o.out.dx,oz=o.out.dz;let nd;if(o.s+look<e.len)nd=edgeAt(e,o.s+look,o.rev,this.q||={});else if(o.next)nd=edgeAt(o.next[0],o.s+look-e.len,o.next[1],this.q||={});else nd=null;
    if(nd){const c=clamp(ox*nd.dx+oz*nd.dz,-1,1),ang=Math.acos(c),vt=Math.max(3.2,Math.min(lim,Math.sqrt(2.6*look/Math.max(.05,ang))));if(o.v>vt)acc=Math.min(acc,-(o.v-vt)*1.6)}

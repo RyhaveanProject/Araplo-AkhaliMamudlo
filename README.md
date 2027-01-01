@@ -1,6 +1,6 @@
 # Kənd Yolu
 
-Şüləvər, Daştəpə, Araplı, Yeni Mahmudlu, Yenikənd və Seyidqocalı kəndlərinin 1:1 ölçülü 3D sürmə oyunu. Tam statikdir, build addımı və server tələb etmir.
+Metsamula, Daştəpə, Şüləvər, Araplı, Yeni Mahmudlu, Yenikənd və Seyidqocalı kəndlərinin 1:1 ölçülü 3D sürmə oyunu. Tam statikdir, build addımı və server tələb etmir.
 
 ## GitHub Pages-ə yükləmək
 1. GitHub-da yeni repo yarat və bu qovluğun **içindəki** bütün faylları repo kökünə yüklə (`index.html` kökdə olmalıdır). Çox fayl olduğu üçün `git push` və ya GitHub Desktop rahatdır.
@@ -50,3 +50,5 @@ GLB faylını `assets/cars/` qovluğuna at, `js/cars.js`-də həmin maşının `
 | `js/settings.js` | keyfiyyət profilləri, cihaz tanıma |
 
 Mənbələr və lisenziyalar: `CREDITS.md`
+
+Müstəqil yoxlama (mənbə ilə oyun faylları, hər 100x100 m sektor): `python3 tools/qc-export.py ../data src.json && node tools/qc-sectors.mjs src.json ../data/osm_all.json qc.json`

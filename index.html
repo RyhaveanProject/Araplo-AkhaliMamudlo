@@ -17,7 +17,7 @@
 
 <main id="menu" class="scr" hidden>
  <h1>Kənd Yolu</h1>
- <p class="sub" id="msub">Şüləvər · Araplı · Yeni Mahmudlu · Yenikənd</p>
+ <p class="sub" id="msub">Metsamula · Daştəpə · Şüləvər · Araplı · Yeni Mahmudlu · Yenikənd · Seyidqocalı</p>
  <nav>
   <button id="bstart" class="plate"><i><svg viewBox="0 0 38 26" aria-hidden="true"><rect width="38" height="26" fill="#fff"/><path d="M16.4 0h5.2v26h-5.2zM0 10.4h38v5.2H0z" fill="#e3000f"/></svg>GE</i><span>Başla</span></button>
   <label class="from" for="mfrom"><span>Haradan başlayaq?</span><select id="mfrom" aria-label="Başlanğıc yeri"></select></label>
@@ -48,8 +48,8 @@
 
 <section id="settings" class="scr panel" hidden><button class="back" data-go="back">Geri</button><h2>Ayarlar</h2><div id="sform"></div></section>
 <section id="about" class="scr panel" hidden><button class="back" data-go="back">Geri</button><h2>Oyun haqqında</h2><div class="txt">
- <p>Marneuli bələdiyyəsindəki real kəndlər 1:1 ölçüdə: Şüləvər, Daştəpə, Araplı, Yeni Mahmudlu, Yenikənd və Seyidqocalı. Yollar OpenStreetMap-dan, evlərin yeri və ölçüsü peyk əsaslı bina məlumatından, relyef hündürlük xəritəsindən, tarlaların rəngi Sentinel-2 peyk şəklindən gəlir.</p>
- <p>Evlərin fasadı, damı və hasarları avtomatik qurulur, ona görə konkret ev real görünüşündən fərqlənə bilər.</p>
+ <p>Marneuli bələdiyyəsindəki real kəndlər 1:1 ölçüdə: Metsamula, Daştəpə, Şüləvər, Araplı, Yeni Mahmudlu, Yenikənd və Seyidqocalı. Yollar OpenStreetMap-dan, evlərin yeri və ölçüsü peyk əsaslı bina məlumatından, relyef hündürlük xəritəsindən, tarlaların rəngi Sentinel-2 peyk şəklindən gəlir.</p>
+ <p>Evlərin fasadı, damı və hasarları avtomatik qurulur, ona görə konkret ev real görünüşündən fərqlənə bilər. Hansı binanın təxmini olduğunu böyük xəritədə “Təxmini obyektlər” düyməsi, ayrıca evi isə ev redaktoru göstərir.</p>
  <h3>Klaviatura</h3>
  <dl><dt>W A S D / oxlar</dt><dd>Qaz, əyləc, sükan. Tam dayananda S basılı saxla: geri</dd><dt>Boşluq</dt><dd>Əl əyləci</dd><dt>E / Q</dt><dd>Ötürməni qaldır / endir</dd><dt>G</dt><dd>Avtomat / mexanika</dd><dt>N</dt><dd>Neytral</dd><dt>Z / X / B</dt><dd>Sol / sağ dönmə siqnalı / qəza işığı</dd><dt>F</dt><dd>Faralar: sönük, yaxın, uzaq</dd><dt>H</dt><dd>Səs siqnalı</dd><dt>C</dt><dd>Kamera</dd><dt>M</dt><dd>Böyük xəritə</dd><dt>T</dt><dd>Günün vaxtı</dd><dt>V</dt><dd>Ev redaktoru</dd><dt>R</dt><dd>Maşını yola qaytar</dd><dt>Esc / P</dt><dd>Pauza</dd></dl>
  <h3>Telefon</h3><p>Solda sükan çarxı, dönmə siqnalları, faralar və səs siqnalı. Sağda qaz, əyləc, əl əyləci, sürətlər qutusu, giroskop. M seçəndə + və − düymələri açılır. Giroskop açıq olanda çarx kiçilir: toxunsan, idarə yenə barmağa keçir. Telefonu rahat tutub “Mərkəzlə” düyməsinə (nişangah) bas. Düymələrin ölçüsü və şəffaflığı Ayarlar → İdarəetmə bölməsindədir.</p><p>Xəritədə bir yerə toxunub “Bura keç” ilə ora keçə bilərsən.</p>
@@ -80,7 +80,7 @@
 <div id="ewarp" hidden><p>Sarı nöqtələri divarın dörd küncünə çək: aşağı künclər yerdə, yuxarı künclər damın altında</p><canvas id="ecv"></canvas><div class="two2"><button id="ewno" class="btn">Ləğv et</button><button id="ewok" class="btn hot">Divara oturt</button></div></div>
 <div id="toast" role="status"></div>
 <div id="cut"><b></b></div>
-<section id="bigmap" hidden><canvas id="bm"></canvas><div id="bmbar"><button id="bmsat" class="btn" aria-pressed="false">Peyk</button><button id="bmclose" class="btn">Bağla</button></div><button id="bmgo" class="btn hot" hidden>Bura keç</button><small id="bmc">© OpenStreetMap contributors · Copernicus Sentinel-2</small></section>
+<section id="bigmap" hidden><canvas id="bm"></canvas><div id="bmbar"><button id="bmest" class="btn" aria-pressed="false">Təxmini obyektlər</button><button id="bmsat" class="btn" aria-pressed="false">Peyk</button><button id="bmclose" class="btn">Bağla</button></div><button id="bmgo" class="btn hot" hidden>Bura keç</button><div id="bmleg" hidden><span><i style="background:#8d9698"></i>Kontur mənbədədir</span><span><i style="background:#35b6c9"></i>Yeri və ya təyinatı təxmini</span><span><i style="background:#ff8a3c"></i>Özü təxmini</span></div><small id="bmc">© OpenStreetMap contributors · Copernicus Sentinel-2</small></section>
 <script type="module" src="js/main.js"></script>
 <noscript>Bu oyun üçün JavaScript lazımdır.</noscript>
 </body></html>

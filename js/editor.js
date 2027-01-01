@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import {terrainH} from './map.js';
 import {H,bkey,merged,saveHouse,exportHouses,importHouses} from './houses.js';
 const $=q=>document.querySelector(q);
-const WALL=[[0,'Suvaq'],[2,'Kərpic'],[5,'Blok'],[3,'Beton'],[6,'Daş'],[4,'Dəmir vərəq']],ROOF=[[0,'Dəmir'],[1,'Kirəmit'],[2,'Şifer']],SHAPE=[['gable','İki yamaclı'],['hip','Dörd yamaclı'],['flat','Yastı']],FEN=[[0,'Dəmir'],[1,'Beton'],[2,'Daş'],[3,'Kərpic'],[4,'Taxta'],[-1,'Yoxdur']];
+const WALL=[[0,'Suvaq'],[2,'Kərpic'],[5,'Blok'],[3,'Beton'],[6,'Daş'],[4,'Dəmir vərəq']],ROOF=[[0,'Dəmir'],[1,'Kirəmit'],[2,'Şifer']],SHAPE=[['gable','İki yamaclı'],['hip','Dörd yamaclı'],['flat','Yastı']],FEN=[[0,'Dəmir'],[1,'Beton'],[2,'Daş'],[3,'Kərpic'],[4,'Taxta'],[5,'Tor'],[6,'Suvaq'],[-1,'Yoxdur']];
+// məlumatın vəziyyəti: [sinif, başlıq, izah]
+const stat=(b,ed)=>{const o=b.sr==='osm'?['ok','Real xəritə konturu','OpenStreetMap-dan.']:b.sr==='ms'?['ms','Peyk modeli konturu','Microsoft peyk şəklindən avtomatik çıxarıb.']:b.name?['est','Təxmini kontur','Obyekt xəritədə var, konturu peyk siqnalındandır.']:['est','Təxmini','Peyk siqnalından (10 m) çıxarılıb, özü də, ölçüsü də dəqiq deyil.'];if(b.key)o[2]+=' Yola toxunmasın deyə bir az (3 m-dən az) sürüşdürülüb.';o[2]+=ed?' Görünüşünü sən dəyişmisən.':' Fasad, dam və mərtəbə sayı təxminidir.';return o};
 export class Editor{
  constructor(world,cam,scene,toast){Object.assign(this,{world,cam,toast});this.t=new THREE.Vector3();this.a=.6;this.e=.5;this.d=26;this.sel=null;this.box=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xf2b705,depthTest:false,transparent:true}));this.box.renderOrder=30;this.box.visible=false;this.box.frustumCulled=false;scene.add(this.box);this.wl=this.box.clone();this.wl.geometry=new THREE.BufferGeometry();this.wl.material=new THREE.LineBasicMaterial({color:0x4aa3ff,depthTest:false,transparent:true});scene.add(this.wl);
   $('#eexp').onclick=()=>{const a=document.createElement('a'),n=Object.keys(H.all).length;a.href=URL.createObjectURL(exportHouses());a.download='houses.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);toast(`${n} ev houses.json faylına yazıldı`)};
   $('#eimp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const n=await importHouses(f);for(const k of[...world.chunks.keys()])world.rebuild(k);toast(n+' ev yükləndi')}catch{toast('Bu fayl ev redaktorunun faylı deyil')}};$('#ephoto').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)this.warp(f)}}
- trees(v){const m=this.world.mat;m.leaf.visible=m.bark.visible=m.tuft.visible=v}
+ trees(v){const m=this.world.mat;m.leaf.visible=m.tuft.visible=v}
  open(x,z){this.trees(false);this.t.set(x,terrainH(x,z)+2,z);this.sel=null;this.panel();this.mark()}
  close(){this.trees(true);this.vo=0;this.cam.clearViewOffset();this.sel=null;this.mark()}
  get v(){return H.all[bkey(this.sel.b)]||{}}
@@ -20,6 +22,8 @@ export class Editor{
  mark(){const s=this.sel;this.box.visible=this.wl.visible=!!s;if(!s)return;const b=merged(s.b),P=b.p,n=P.length/2;let y0=1e9,y1=-1e9;for(let i=0;i<n;i++){const h=terrainH(P[i*2],P[i*2+1]);y0=Math.min(y0,h);y1=Math.max(y1,h)}const T=y1+.12+b.h,v=[],w=[];for(let i=0;i<n;i++){const j=(i+1)%n,A=[P[i*2],P[i*2+1]],B=[P[j*2],P[j*2+1]],q=[A[0],y0,A[1],B[0],y0,B[1],A[0],T,A[1],B[0],T,B[1],A[0],y0,A[1],A[0],T,A[1]];v.push(...q);if(i===s.wall)w.push(...q,B[0],y0,B[1],B[0],T,B[1])}this.box.geometry.setAttribute('position',new THREE.Float32BufferAttribute(v,3));this.wl.geometry.setAttribute('position',new THREE.Float32BufferAttribute(w,3))}
  async set(p){const k=bkey(this.sel.b),v={...this.v,...p};for(const q in v)if(v[q]===undefined)delete v[q];const ok=await saveHouse(k,Object.keys(v).length?v:null);if(!ok)this.toast('Brauzer yaddaşa yazmadı, faylı yükləyib saxla');this.mark();clearTimeout(this.rt);this.rt=setTimeout(()=>this.world.rebuild(this.sel?.k||k),120)}
  panel(){const f=$('#eform'),s=this.sel;$('#ehint').hidden=!!s;f.innerHTML='';if(!s)return;const b=merged(s.b),v=this.v;
+  {const[c,t,x]=stat(s.b,Object.keys(v).length>0),d=document.createElement('div'),h=document.createElement('b'),p=document.createElement('small');d.className='estat '+c;h.textContent=(s.b.name?s.b.name+': ':'')+t;p.textContent=x;d.append(h,p);f.append(d)}
+  if(s.b.k==='special'||s.b.hide){const p=document.createElement('p');p.textContent='Bu ictimai bina ayrıca modeldir, burada dəyişdirilmir.';f.append(p);return}
   const row=(t,el)=>{const d=document.createElement('div');d.className='erow';const l=document.createElement('span');l.textContent=t;d.append(l,el);f.append(d)};
   const seg=(t,o,cur,fn)=>{const d=document.createElement('div');d.className='seg';d.setAttribute('role','group');d.setAttribute('aria-label',t);for(const[k,n]of o){const q=document.createElement('button');q.textContent=n;q.setAttribute('aria-pressed',cur===k);q.onclick=()=>{this.set(fn(k));this.panel()};d.append(q)}row(t,d)};
   const col=(t,cur,key)=>{const i=document.createElement('input');i.type='color';i.value=cur;i.setAttribute('aria-label',t);i.oninput=()=>this.set({[key]:i.value});row(t,i)};

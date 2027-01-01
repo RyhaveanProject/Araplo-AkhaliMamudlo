@@ -8,16 +8,40 @@
 - Google, Yandex, Bing, Apple və Esri şəkillərindən istifadə olunmayıb
 
 ### Nə ölçülüb, nə təxmindir
+Oyunda da görünür: böyük xəritədə “Təxmini obyektlər” düyməsi, ev redaktorunda seçilmiş binanın məlumat sətri.
+
 | Ölçülmüş | Təxmin |
 |---|---|
-| yolların xətti, dəmir yolu, çaylar (OSM) | yolun eni; etiketsiz küçələrin örtüyü (400 m-dəki etiketli küçələrə görə) |
-| evlərin yeri və konturu (Microsoft ML, OSM); yola toxunan 198 bina 3,1 m-ə qədər sürüşdürülüb və ya kəsilib | mərtəbə sayı, divar materialı, pəncərə, eyvan, şüşəbənd |
+| yolların xətti, dəmir yolu, keçidlər (OSM) | yolun eni; etiketsiz küçələrin örtüyü (400 m-dəki etiketli küçələrə görə) |
+| evlərin yeri və konturu (Microsoft ML, OSM); yola toxunan binalar 3 m-ə qədər sürüşdürülüb və ya kəsilib | mərtəbə sayı, divar materialı, pəncərə, eyvan, dam forması |
 | istixana olan sahələr (peykdə plyonka izi, piksel 10 m) | hər istixananın dəqiq sərhədi və sayı |
-| damın ümumi rəngi | dam forması və örtük növü |
 | ağaclıq və kanal boyu kolluq (NDVI) | tək-tək ağacların yeri və növü |
-| | hasar, darvaza, talvar, bostan, dirək, qaz borusu, həyət sərhədi |
+| mağaza, məscid, məktəb, polis, tibb, stansiya, abidə, bulaq, bayraq nöqtələri (OSM) | onların görünüşü, bəzilərinin hansı binada olması, adsız mağazaların ümumi lövhəsi |
+| kilsənin dairəvi konturu və konus damı, qəbiristanlıqların sərhədi (OSM) | hündürlük, pəncərələr, qəbir daşlarının yeri və sayı, hasar |
+| 110 kV dayaqların, rabitə dirəklərinin yeri (OSM) | onların forması; kənd dirəkləri və küçə lampaları tamamilə |
+| çay yatağı və 4 göl (Sentinel-2, iyul–dekabr 2026, 10 m) | kiçik arxların eni |
+| | hasar, darvaza, talvar, bostan, qaz borusu, həyət sərhədi |
 
-Təkrar qurmaq (iş qovluğu `game/`-in üstündədir, Overture faylları `data/`-da): `overture.py` → `geojson.py` → `sentinel-scan.py` → `sentinel-stack.py` → `sentinel-features.py` → `node build-chunks.mjs`. `fetch-osm.mjs` istixanaları gətirmir, ondan sonra `sentinel-features.py` işləməlidir.
+Üzüm cərgələri çıxarılıb: onları göstərən mənbə yox idi.
+
+- Çay yatağı və əlavə göllər: dəyişdirilmiş Copernicus Sentinel məlumatı ehtiva edir, 2026
+- Araplı məktəbinin damının 2019-da yenilənməsi: marneuli.gov.ge
+
+### Xəritəni təkrar qurmaq
+```
+tools/build-all.sh /yol/data
+```
+Qovluqda `osm_all.json`, `building.parquet` və `land_use.parquet` olmalıdır (yol verilməsə `../data`). Node 18+, Python 3 (`duckdb`, `shapely`) lazımdır, təxminən 40 saniyə çəkir. Skript bunları ardıcıl edir:
+
+1. `tools/gen/12-street.mjs`: elektrik və keçid nöqtələri
+2. `tools/build-chunks.mjs`: yollar, binalar, hasar, ağac, dirək
+3. `tools/gen/08-shops.mjs`, `tools/make-public.mjs`, `tools/09-worship.py`: mağaza, ictimai və dini obyektlər hazır bina konturlarına oturdulur
+4. `tools/build-chunks.mjs` bir də, çünki 3-cü addım binaları və hasarları dəyişir
+5. yoxlama: `tools/sectors.mjs`, `tools/06-yard-check.mjs`, `tools/14-overlap-check.mjs`
+
+`assets/map/features/` içində əl ilə və ya ayrıca skriptlə hazırlanmış məlumat var (peyk yoxlaması, su, bina düzəlişləri); `build-all.sh` onları dəyişmir, oxuyur.
+
+Mənbədən `area.geojson`-u yenidən çıxarmaq (iş qovluğu `game/`-in üstündədir, Overture faylları `data/`-da): `overture.py` → `geojson.py` → `sentinel-scan.py` → `sentinel-stack.py` → `sentinel-features.py`, sonra `build-all.sh`. `fetch-osm.mjs` istixanaları gətirmir, ondan sonra `sentinel-features.py` işləməlidir.
 
 `area.geojson`, `roads.json` və `chunks/` ODbL altında paylaşılır.
 

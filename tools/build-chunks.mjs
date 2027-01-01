@@ -1,6 +1,6 @@
 // area.geojson -> roads.json + map.json + chunks/*.json      (node tools/build-chunks.mjs)
 // Heç bir npm paketi tələb etmir. Node 18+.
-import fs from 'node:fs'; import zlib from 'node:zlib'; import path from 'node:path'; import {fileURLToPath} from 'node:url';
+import fs from 'node:fs'; import zlib from 'node:zlib'; import path from 'node:path'; import {fileURLToPath,pathToFileURL} from 'node:url';
 const DIR=path.join(path.dirname(fileURLToPath(import.meta.url)),'../assets/map');
 const gj=JSON.parse(fs.readFileSync(path.join(DIR,'area.geojson'),'utf8'));
 const meta=JSON.parse(fs.readFileSync(path.join(DIR,'meta.json'),'utf8'));
@@ -19,14 +19,14 @@ class Hash{constructor(s){this.s=s;this.m=new Map()}
  add(x0,z0,x1,z1,o){for(let i=Math.floor(Math.min(x0,x1)/this.s);i<=Math.floor(Math.max(x0,x1)/this.s);i++)for(let j=Math.floor(Math.min(z0,z1)/this.s);j<=Math.floor(Math.max(z0,z1)/this.s);j++){const k=i+','+j;let a=this.m.get(k);a||this.m.set(k,a=[]);a.push(o)}}
  near(x,z,r){const out=new Set();for(let i=Math.floor((x-r)/this.s);i<=Math.floor((x+r)/this.s);i++)for(let j=Math.floor((z-r)/this.s);j<=Math.floor((z+r)/this.s);j++){const a=this.m.get(i+','+j);if(a)for(const o of a)out.add(o)}return out}}
 // ---------- classify features
-const roads=[],rails=[],blds=[],land=[],water=[],wline=[],places=[],vines=[],infra={tow:[],com:[],plat:[],hv:[]};
+const roads=[],rails=[],blds=[],land=[],water=[],wline=[],places=[],infra={tow:[],com:[],plat:[],hv:[]};
 for(const f of gj.features){const p=f.properties||{},g=f.geometry;if(!g)continue;
  const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:null;
  const lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:null;
  if(p.highway&&lines){let h=p.highway.replace(/_link$/,'');if(!W[h])h=/foot|cycle|steps|pedestrian|path/.test(h)?'path':'unknown';for(const l of lines)roads.push({h,l,p})}
  else if(p.railway&&lines)for(const l of lines)rails.push(l.map(P));
  else if((p.building||p['building:part'])&&polys)for(const q of polys)blds.push({r:q[0].map(P).slice(0,-1),p});
- else if(p.landuse==='vines'&&polys)vines.push(polys[0][0].map(P).slice(0,-1));
+ else if(p.landuse==='vines')continue;   // rədd edilmiş ML konturlarıdır, üzümlük mənbəyi yoxdur
  else if(p.infra){const k=p.infra,c=g.coordinates;if(k==='power_tower')infra.tow.push(P(c));else if(k==='communication_tower')infra.com.push(P(c));else if(k==='platform'&&lines)infra.plat.push(c.map(P));else if(k==='power_line'&&lines)infra.hv.push(c.map(P))}
  else if(p.landuse&&polys)for(const q of polys)land.push({r:q[0].map(P).slice(0,-1),k:p.landuse});
  else if((p.water||p.natural==='water'||p.waterway)&&polys)for(const q of polys)water.push({r:q[0].map(P).slice(0,-1),k:p.water||p.waterway||'pond'});
@@ -53,6 +53,13 @@ const cl={};for(const e of edges){const c=find(e.a);cl[c]=(cl[c]||0)+e.len}
 const main=+Object.entries(cl).sort((a,b)=>b[1]-a[1])[0][0];
 const RH=new Hash(25);for(const e of edges)for(let i=1;i<e.p.length;i++)RH.add(e.p[i-1][0],e.p[i-1][1],e.p[i][0],e.p[i][1],{a:e.p[i-1],b:e.p[i],e});
 const clear=(x,z,skip,r=14)=>{let m=99;for(const s of RH.near(x,z,r)){if(s.e===skip)continue;m=Math.min(m,segDist(x,z,s.a,s.b)-s.e.w/2)}return m};
+// ---------- genişlənmələr: tools/gen/*.mjs (early/mid/late) və assets/map/features/*.json
+const GEN=path.join(path.dirname(fileURLToPath(import.meta.url)),'gen'),FD=path.join(DIR,'features');
+const gens=[];for(const f of fs.existsSync(GEN)?fs.readdirSync(GEN).filter(f=>f.endsWith('.mjs')).sort():[])gens.push([f,await import(pathToFileURL(path.join(GEN,f)).href)]);
+const feats=fs.existsSync(FD)?fs.readdirSync(FD).filter(f=>f.endsWith('.json')).sort().map(f=>({file:f,...JSON.parse(fs.readFileSync(path.join(FD,f),'utf8'))})):[];
+const ctx={meta,gj,px,pz,P,r1,r2,segDist,inPoly,area,Hash,edges,nodes,land,water,wline,places,rails,infra,RH,clear,CH,feats,out:{}};
+const hook=n=>{for(const[f,g]of gens)if(g[n]){const t=Date.now(),o=g[n](ctx);console.log(`gen ${f} ${n}`,o??'',Date.now()-t+' ms')}};
+hook('early');
 // ---------- heights: carve rivers and ponds
 const H=meta.height,RAW=path.join(DIR,'height_raw.bin');let raw=fs.readFileSync(fs.existsSync(RAW)?RAW:path.join(DIR,'height.bin'));
 if(raw[0]===0x1f&&raw[1]===0x8b&&raw.length!==H.nx*H.nz*2)raw=zlib.gunzipSync(raw);else fs.writeFileSync(RAW,zlib.gzipSync(raw,{level:9}));   // çay yatağı qazılmamış ilkin relyef (gzip)
@@ -118,6 +125,11 @@ for(const q of B)if(q.kind==='house'&&q.A<62)for(const u of BH.near(q.cx,q.cz,24
 const bDist=(x,z,r=12,f)=>{let m=99;for(const b of BH.near(x,z,r)){if(f&&!f(b))continue;if(inPoly(x,z,b.r))return -1;for(let i=0,j=b.r.length-1;i<b.r.length;j=i++)m=Math.min(m,segDist(x,z,b.r[j],b.r[i]))}return m};
 const ogrid=(q,u,v)=>[q.o.x+q.o.dx*u-q.o.dz*v,q.o.z+q.o.dz*u+q.o.dx*v];
 const cnt={};
+{const dr=new Set(feats.flatMap(f=>f.drop||[]));if(dr.size){for(let i=B.length-1;i>=0;i--)if(dr.has(B[i].key)){for(const a of BH.m.values()){const j=a.indexOf(B[i]);if(j>=0)a.splice(j,1)}B.splice(i,1)}}
+ const ky=new Map(B.map(q=>[q.key,q]));for(const f of feats)for(const k in f.buildings||{}){const q=ky.get(k);if(!q){console.warn(f.file,'bina tapılmadı:',k);continue}if(f.buildings[k].k)q.kind=f.buildings[k].k;q.ov={...q.ov,...f.buildings[k]}}}
+Object.assign(ctx,{B,BH,hs,hAt:(x,z)=>hAt(x,z,h1),grid,bDist,polyHit,obb,ogrid,chunk,chunks,walk:null});hook('mid');
+// obyektlərin tutduğu sahə (abidə, meydança, bulaq, bayraq): hasar, ağac, dirək, talvar girmir
+for(const f of feats)for(const o of f.objects||[])if(o.occ){const r=[];for(let i=0;i<o.occ.length;i+=2)r.push([o.occ[i],o.occ[i+1]]);BH.add(...bbox(r),{r,cx:o.x,cz:o.z,A:0,kind:'shed',key:'occ'+o.id,o:obb(r),occ:1})}
 for(const q of B){const{b,o,A,kind,key:k}=q,H1=n=>hs(k,n),lev0=+b.p.levels||0;let lev=1,wall=0,roof=0,rc,h;
  if(kind==='house')lev=lev0||(A>420?2:A<78?(H1(2)<.12?2:1):A<165?(H1(2)<.56?2:1):H1(2)<.5?2:1);
  if(kind==='gh'){wall=7;h=Math.min(3.4,2.3+o.w*.07+H1(3)*.3)}
@@ -134,51 +146,31 @@ for(const q of B){const{b,o,A,kind,key:k}=q,H1=n=>hs(k,n),lev0=+b.p.levels||0;le
   rec.f=f;if(t)rec.t=t;q.f=f;q.t=t}
  cnt[kind]=(cnt[kind]||0)+1;q.rec=rec;chunk(q.cx,q.cz).b.push(rec)}
 const wDist=(x,z)=>water.some(w=>inPoly(x,z,w.r));
-// ---------- həyətlər: hasar hər ev üçün bir dəfə seçilir
 const walk=(e,step,cb)=>{let acc=0,next=step/2,tot=e.len;for(let i=1;i<e.p.length;i++){const a=e.p[i-1],b=e.p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!l)continue;while(acc+l>=next){const t=(next-acc)/l;cb(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,(b[0]-a[0])/l,(b[1]-a[1])/l,next,tot);next+=step}acc+=l}};
-let nf=0,np=0,ngate=0;const village=new Set(['residential','living_street','tertiary','unclassified','primary','unknown','service']),yards=new Map(),pipes=new Set(),runs=[];
-const FS=q=>{if(!q.fs){const t=hs(q.key,11),c=Math.floor(hs(q.key,12)*100)/100;q.fs=q.kind==='gh'?[5,c,1.25]:[t<.34?0:t<.62?1:t<.72?3:t<.77?2:t<.80?4:5,c,0];q.fs[2]||=[1.9,1.75,1.5,1.8,1.35,1.4][q.fs[0]]+Math.floor(hs(q.key,13)*4)*.1}return q.fs};   // 0 dəmir vərəq 1 blok/beton 2 daş 3 kərpic 4 taxta 5 tor
-const fence=(q,pipe)=>{const id=q.key+(pipe?'|p':'');let y=yards.get(id);if(!y){const[s,c,h]=FS(q);y={k:q.key,s,c,h:r1(h),p:[]};if(pipe)y.g=1;yards.set(id,y);chunk(q.cx,q.cz).f.push(y)}return y.p};
-const owner=(X,Z,nx,nz)=>{let m=1e9,o=null,d0=99;for(const q of BH.near(X+nx*13,Z+nz*13,22)){if(q.kind==='shed')continue;if((q.cx-X)*nx+(q.cz-Z)*nz<0)continue;let d=99;for(let i=0,j=q.r.length-1;i<q.r.length;j=i++)d=Math.min(d,segDist(X,Z,q.r[j],q.r[i]));const s=d+(q.kind==='house'?0:q.kind==='gh'?13:9);if(d<30&&s<m){m=s;o=q;d0=d}}return o&&[o,d0]};
-edges.forEach((e,ei)=>{if(!village.has(e.h)||e.br)return;for(const sd of[-1,1]){const off=e.w/2+(e.h==='primary'?3:e.h==='tertiary'?1.9:1.15),S=[];const pipe=e.h!=='primary'&&hs(ei+'g'+sd)<.16;
-  walk(e,2,(x,z,dx,dz)=>{const nx=-dz*sd,nz=dx*sd,X=x+nx*off,Z=z+nz*off;let ow=null;if(clear(X,Z,null,10)>.75&&clear(X,Z,e,10)>1.1&&bDist(X,Z,6)>.45&&!wDist(X,Z))ow=owner(X,Z,nx,nz);S.push({X,Z,dx,dz,nx,nz,q:ow?ow[0]:null})});
-  // 3 nöqtədən qısa parçaları qonşuya qat
-  for(let it=0;it<2;it++)for(let i=0;i<S.length;){let j=i;while(j<S.length&&S[j].q===S[i].q)j++;if(S[i].q&&j-i<4&&i&&S[i-1].q&&(it||j-i<3))for(let k=i;k<j;k++)S[k].q=S[i-1].q;i=j}
-  for(let i=0;i<S.length;){let j=i;while(j<S.length&&S[j].q===S[i].q)j++;if(S[i].q)runs.push({q:S[i].q,S:S.slice(i,Math.min(S.length,j+1)).filter((s,n)=>n<j-i||s.q),n:j-i,pipe,next:S[j]?.q,e});i=j}}});
-// darvaza: hər evə bir dənə, evə ən yaxın cərgədə
-const gates=new Map();for(const r of runs){if(r.S.length<4)continue;let bi=-1,bd=1e9;for(let i=1;i+2<r.S.length;i++){const s=r.S[i],d=Math.abs(Math.hypot(s.X-r.q.cx,s.Z-r.q.cz)-0)+(bDist(s.X+s.nx*3,s.Z+s.nz*3,5)<1.6?9:0)+(r.q.kind==='house'?0:4);if(d<bd){bd=d;bi=i}}const g=gates.get(r.q);if(bi>0&&(!g||bd<g.d))gates.set(r.q,{r,i:bi,d:bd})}
-for(const r of runs){const P0=fence(r.q,r.pipe),g=gates.get(r.q);for(let i=0;i+1<r.S.length;i++){const a=r.S[i],b=r.S[i+1];if(Math.hypot(a.X-b.X,a.Z-b.Z)>4.6)continue;const t=g&&g.r===r&&(i===g.i||i===g.i+1)?1:0;if(t&&i===g.i)ngate++;P0.push(r2(a.X),r2(a.Z),r2(b.X),r2(b.Z),t)}
- // qonşu həyətlər arasında yan hasar
- if(r.next&&r.next!==r.q&&r.S.length>2){const s=r.S[r.S.length-1],pts=[[s.X,s.Z]];for(let d=2.5;d<=32;d+=2.5){const x=s.X+s.nx*d,z=s.Z+s.nz*d;if(bDist(x,z,5)<.55||clear(x,z,null,8)<1.6)break;pts.push([x,z])}
-  if(pts.length>3){const Q=fence(r.q);for(let i=1;i<pts.length;i++){Q.push(r2(pts[i-1][0]),r2(pts[i-1][1]),r2(pts[i][0]),r2(pts[i][1]),2)}}}}
-// düz parçaları birləşdir (≤6 m), fayl və üçbucaq sayı azalır
-for(const y of yards.values()){const p=y.p,o=[];for(let i=0;i<p.length;i+=5){const n=o.length-5,g=p[i+4];if(n>=0&&g!==1&&o[n+4]===g&&o[n+2]===p[i]&&o[n+3]===p[i+1]){const ax=p[i]-o[n],az=p[i+1]-o[n+1],bx=p[i+2]-p[i],bz=p[i+3]-p[i+1],la=Math.hypot(ax,az),lb=Math.hypot(bx,bz);if(la+lb<=6.3&&Math.abs(ax*bz-az*bx)/(la*lb||1)<.035){o[n+2]=p[i+2];o[n+3]=p[i+3];continue}}o.push(p[i],p[i+1],p[i+2],p[i+3],g)}y.p=o;nf+=o.length/5}
-// dirəklər: naqil kənd içində; lampa əsas küçədə hər dirəkdə, ara küçədə hər ikincidə
-let nlamp=0;for(const e of edges)if(village.has(e.h)&&e.h!=='service'&&!e.br&&e.len>24){let pr=null,n=0;const off=e.w/2+(e.h==='primary'?2.3:e.h==='tertiary'?1.25:.6);
-  walk(e,34,(x,z,dx,dz)=>{const X=x+dz*off,Z=z-dx*off;if(bDist(x,z,40,q=>q.kind==='house')>38||clear(X,Z,null,10)<.4||bDist(X,Z,4)<.5){pr=null;return}
-   const main=['trunk','primary','tertiary'].includes(e.h),l=main||n%2===0?1:0;n++;nlamp+=l;chunk(X,Z).l.push([r2(X),r2(Z),r2(Math.atan2(dz,dx)),l,pr?r2(pr[0]):0,pr?r2(pr[1]):0]);np++;pr=[X,Z]})}
-// ---------- həyətdə: tənək talvarı, bostan ləkləri, üzüm cərgələri   y:[növ,x,z,bucaq,uzun,en,c]
-const YH=new Hash(12),yFree=(x,z,l,w,a,m=.5)=>{const c=Math.cos(a),s=Math.sin(a);for(const u of[-.5,-.17,.17,.5])for(const v of[-.5,0,.5]){const X=x+c*u*l-s*v*w,Z=z+s*u*l+c*v*w;if(bDist(X,Z,6)<m||clear(X,Z,null,9)<2.2||wDist(X,Z))return false;for(const y of YH.near(X,Z,5))if(Math.hypot(y[0]-X,y[1]-Z)<y[2]+.4)return false}return true};
-const yPut=(t,x,z,l,w,a,c)=>{chunk(x,z).y.push([t,r1(x),r1(z),r2(a),r1(l),r1(w),r2(c)]);const n=Math.max(1,Math.round(l/w));for(let i=0;i<n;i++){const u=((i+.5)/n-.5)*l;YH.add(x-9,z-9,x+9,z+9,[x+Math.cos(a)*u,z+Math.sin(a)*u,w*.55])}};
-const ny=[0,0,0];for(const q of B)if(q.kind==='house'){const a=Math.atan2(q.o.dz,q.o.dx);if(hs(q.key,21)<.46&&!(q.t&2&&q.rec.n===1)){const l=Math.min(8,q.o.l*.7),w=3.6,out=q.t&2?1.5:.25,[x,z]=ogrid(q,(hs(q.key,22)-.5)*(q.o.l-l)*.6,q.f*(q.o.w/2+out+w/2));if(yFree(x,z,l-.6,w-.8,a,.25)){yPut(0,x,z,l,w,a,hs(q.key,23));ny[0]++}}
- for(let t=0,n=0;t<7&&n<1&&hs(q.key,29)<.55;t++){const an=hs(q.key,30+t)*6.283,d=8+hs(q.key,40+t)*13+q.o.l*.4,x=q.cx+Math.cos(an)*d,z=q.cz+Math.sin(an)*d,l=6+hs(q.key,50+t)*5,w=4+hs(q.key,60+t)*3;const ba=a+(hs(q.key,90+t)<.5?0:Math.PI/2);if(grid(1,x,z)<.2||hs(q.key,70+t)<.25||!yFree(x,z,l,w,ba,1))continue;yPut(1,x,z,l,w,ba,hs(q.key,80+t));ny[1]++;n++}}
-for(const v of vines){const o=obb(area(v)<0?v.slice().reverse():v),a=Math.atan2(o.dz,o.dx),n=Math.floor(o.w/2.8);for(let i=0;i<n;i++){const t=(i+.5)*2.8-o.w/2;for(let u=-o.l/2+5;u<=o.l/2-3;u+=10.2){const x=o.x+o.dx*u-o.dz*t,z=o.z+o.dz*u+o.dx*t;if(yFree(x,z,9.5,.4,a,.5)){chunk(x,z).y.push([2,r1(x),r1(z),r2(a),9.6,.5,r2(hs(x+'v',i))]);YH.add(x-6,z-6,x+6,z+6,[x,z,2]);ny[2]++}}}}
-// ---------- ağaclar: yalnız peykdə (NDVI + tündlük, aprel–oktyabr) iz varsa, üstəgəl həyətdə meyvə ağacı
-let nt=0;const Z1=meta.halfZ,G=5.5,TH=new Hash(8);
-for(let gx=-3240;gx<meta.halfX;gx+=G)for(let gz=-Z1;gz<Z1;gz+=G){const x=gx+rnd()*G,z=gz+rnd()*G,g=grid(0,x,z),q=rnd(),t=rnd(),sz=rnd(),hd=g>0||grid(1,x,z)>.15?bDist(x,z,30,b=>b.kind==='house'):99,u=hd<30;
- const p=u?g*.42+(grid(1,x,z)>.3?.045:.0):g*g*.2;if(q>p)continue;if(clear(x,z,null,8)<1.7||bDist(x,z,5)<(u?1.5:1.2)||wDist(x,z))continue;let bad=false;for(const y of YH.near(x,z,5))if(Math.hypot(y[0]-x,y[1]-z)<y[2]+.9){bad=true;break}if(bad)continue;for(const o of TH.near(x,z,4))if(Math.hypot(o[0]-x,o[1]-z)<2.6){bad=true;break}if(bad)continue;
- let rl=99;for(const l of rails)for(let i=1;i<l.length;i++)rl=Math.min(rl,Math.abs(l[i][0]-x)>400&&Math.abs(l[i-1][0]-x)>400?99:segDist(x,z,l[i-1],l[i]));if(rl<4.5)continue;
- const ty=u?(t<.05?1:t<.3?0:2):(t<.1?1:t<.62?0:2);chunk(x,z).t.push([r1(x),r1(z),ty,r2((u?.7:.95)+sz*.55)]);TH.add(x,z,x,z,[x,z]);nt++}
+// Hasar/darvaza/həyət: gen/06, ağaclar: gen/11, dirəklər: gen/12 (hamısı late hook-da)
 // village signs where main roads cross the residential border
 const near=(p,l)=>l.reduce((a,b)=>Math.hypot(a.p[0]-p[0],a.p[1]-p[1])<Math.hypot(b.p[0]-p[0],b.p[1]-p[1])?a:b);
 let ns=0;const signs=[];
 if(places.length)for(const e of edges)if(['trunk','primary','tertiary','unclassified'].includes(e.h))for(const l of land)if(l.k==='residential'){let was=null;walk(e,3,(x,z,dx,dz)=>{const now=inPoly(x,z,l.r);if(was!==null&&was!==now){const d=now?1:-1,o=e.w/2+1.5,X=x-dz*o*d,Z=z+dx*o*d;
   if(clear(X,Z,null,8)>.8&&bDist(X,Z,5)>1&&!signs.some(s=>Math.hypot(s[0]-X,s[1]-Z)<60)){const pl=near([x+dx*d*150,z+dz*d*150],places);signs.push([X,Z]);chunk(X,Z).s.push([r1(X),r1(Z),r2(Math.atan2(dz*d,dx*d)),pl.ka,pl.en]);ns++}}was=now})}
+// ---------- xüsusi obyektlər, bina mənbəyi, son düzəlişlər
+for(const q of B)if(q.rec){q.rec.sr=q.b.p.source==='OpenStreetMap'?'osm':/^sentinel/.test(q.b.p.source||'')?'est':'ms';if(q.rec.sr==='est')q.rec.conf='est';else if(q.b.gh)q.rec.conf='approx';if(q.ov)Object.assign(q.rec,q.ov)}
+for(const f of feats)for(const o of f.objects||[]){const c=chunk(o.x,o.z);(c.o||=[]).push(o)}
+Object.assign(ctx,{yards:new Map(),YH:new Hash(12),TH:new Hash(8)});hook('late');
 // ---------- output
 const snap=(la,lo)=>{const x=px(lo),z=pz(la);let b=null;edges.forEach((e,ei)=>{if(find(e.a)!==find(main)||e.h==='path')return;for(let i=1;i<e.p.length;i++){const d=segDist(x,z,e.p[i-1],e.p[i]);if(!b||d<b.d)b={d,e:ei,i}}});const e=edges[b.e],A=e.p[b.i-1],C=e.p[b.i],dx=C[0]-A[0],dz=C[1]-A[1],l2=dx*dx+dz*dz;const t=Math.max(0,Math.min(1,((x-A[0])*dx+(z-A[1])*dz)/l2));return{lat:la,lon:lo,x:r2(A[0]+dx*t),z:r2(A[1]+dz*t),dir:r2(Math.atan2(dz,dx)),off:r1(b.d),edge:b.e}};
-fs.writeFileSync(path.join(DIR,'roads.json'),JSON.stringify({cls:CLS,nodes:nodes.map(n=>[r2(n[0]),r2(n[1])]),edges:edges.map(e=>({a:e.a,b:e.b,c:CLS.indexOf(e.h),w:e.w,s:e.s,...(e.q?{q:1}:{}),o:e.o,br:e.br,m:find(e.a)===find(main)&&e.h!=='path'?1:0,p:e.p.flatMap(q=>[r2(q[0]),r2(q[1])])})),rails:rails.map(l=>l.flatMap(q=>[r2(q[0]),r2(q[1])]))}));
+fs.writeFileSync(path.join(DIR,'roads.json'),JSON.stringify({cls:CLS,nodes:nodes.map(n=>[r2(n[0]),r2(n[1])]),edges:edges.map(e=>({a:e.a,b:e.b,c:CLS.indexOf(e.h),w:e.w,s:e.s,...(e.q?{q:1}:{}),o:e.o,br:e.br,...(e.x||{}),m:find(e.a)===find(main)&&e.h!=='path'?1:0,p:e.p.flatMap(q=>[r2(q[0]),r2(q[1])])})),rails:rails.map(l=>l.flatMap(q=>[r2(q[0]),r2(q[1])]))}));
 const cdir=path.join(DIR,'chunks');fs.rmSync(cdir,{recursive:true,force:true});fs.mkdirSync(cdir);let bytes=0;
 for(const[k,c]of chunks){const s=JSON.stringify(c);bytes+=s.length;fs.writeFileSync(path.join(cdir,k+'.json'),s)}
-const out={...meta,chunk:CH,start:snap(...START),end:snap(...END),places:places.map(p=>({x:r1(p.p[0]),z:r1(p.p[1]),ka:p.ka,en:p.en,az:p.az})),chunks:[...chunks.keys()],water:wat,streams:wline.filter(w=>w.k!=='river').map(w=>w.l.flatMap(q=>[r1(q[0]),r1(q[1])])),infra:{tow:infra.tow.map(p=>p.map(r1)),com:infra.com.map(p=>p.map(r1)),plat:infra.plat.map(l=>l.flatMap(p=>p.map(r1))),hv:infra.hv.map(l=>l.flatMap(p=>p.map(r1)))},land:land.map(l=>({k:l.k,p:l.r.flatMap(q=>[Math.round(q[0]),Math.round(q[1])])})),attribution:gj.attribution||'© OpenStreetMap contributors (ODbL)'};
+// dəmir yolu keçidləri: yol x ray kəsişməsi [x,z,yol bucağı,ray bucağı,yol eni,örtük]
+const xr=[];for(const e of edges)if(e.h!=='path'&&!e.br)for(const l of rails)for(let i=1;i<e.p.length;i++)for(let j=1;j<l.length;j++){const a=e.p[i-1],b=e.p[i],c=l[j-1],d=l[j];if(Math.max(a[0],b[0])<Math.min(c[0],d[0])||Math.min(a[0],b[0])>Math.max(c[0],d[0])||Math.max(a[1],b[1])<Math.min(c[1],d[1])||Math.min(a[1],b[1])>Math.max(c[1],d[1]))continue;const ux=b[0]-a[0],uz=b[1]-a[1],vx=d[0]-c[0],vz=d[1]-c[1],D=ux*vz-uz*vx;if(!D)continue;const t=((c[0]-a[0])*vz-(c[1]-a[1])*vx)/D,u=((c[0]-a[0])*uz-(c[1]-a[1])*ux)/D;if(t>=0&&t<1&&u>=0&&u<1)xr.push([r2(a[0]+ux*t),r2(a[1]+uz*t),r2(Math.atan2(uz,ux)),r2(Math.atan2(vz,vx)),e.w,e.s])}
+// böyük xəritə üçün: nişanlar (POI) və bina siyahısı (overview.json, yalnız "Təxmini obyektlər" açılanda yüklənir)
+const PT={shopfront:'shop',shopbox:'shop',kiosk:'shop',fuel:'fuel',mosque:'mosque',church:'church',school:'school',police:'police',clinic:'medical',station:'station'},AZ={shop:'Mağaza',fuel:'Yanacaqdoldurma',mosque:'Məscid',church:'Kilsə',school:'Məktəb',police:'Polis',medical:'Tibb',station:'Stansiya'};
+const KZ={hairdresser:'Bərbər',butcher:'Ət mağazası',fast_food:'Yeməkxana',bureau_de_change:'Valyuta mübadiləsi',kiosk:'Köşk'},poi=[];for(const f of feats)for(const o of f.objects||[]){const t=PT[o.t];if(!t||o.kind==='fuel_shop'||o.t==='school'&&!o.sg)continue;poi.push([t,Math.round(o.x),Math.round(o.z),o.name||o.az||KZ[o.kind]||AZ[t]])}
+// 0 kontur mənbədədir, 1 obyekt realdır, təyinatı/yeri təxminidir, 2 varlığı təxminidir: [x,z,uzun,en,bucaq*100,...]
+const ovw=[[],[],[]];for(const c of chunks.values())for(const b of c.b)ovw[b.sr==='est'&&!b.name?2:b.conf==='approx'||b.sr==='est'?1:0].push(Math.round(b.o[0]),Math.round(b.o[1]),Math.round(b.o[2]),Math.round(b.o[3]),Math.round(b.o[4]*100));
+fs.writeFileSync(path.join(DIR,'overview.json'),JSON.stringify(ovw));
+const out={...meta,railEl:ctx.out.railEl,xr,poi,chunk:CH,start:snap(...START),end:snap(...END),places:places.map(p=>({x:r1(p.p[0]),z:r1(p.p[1]),ka:p.ka,en:p.en,az:p.az})),chunks:[...chunks.keys()],water:wat,streams:wline.filter(w=>w.k!=='river').map(w=>w.l.flatMap(q=>[r1(q[0]),r1(q[1])])),infra:{tow:[],com:[]},land:land.map(l=>({k:l.k,p:l.r.flatMap(q=>[Math.round(q[0]),Math.round(q[1])])})),attribution:gj.attribution||'© OpenStreetMap contributors (ODbL)'};
 fs.writeFileSync(path.join(DIR,'map.json'),JSON.stringify(out));
-console.log({edges:edges.length,nodes:nodes.length,km:Math.round(edges.reduce((a,e)=>a+e.len,0)/100)/10,mainKm:Math.round(cl[main]/100)/10,buildings:B.length,kinds:cnt,conflict:st,narrowed,fences:nf,yards:yards.size,gates:ngate,poles:np,lamps:nlamp,yard:ny,trees:nt,signs:ns,chunks:chunks.size,chunkMB:(bytes/1e6).toFixed(2),start:out.start,end:out.end});
+const cs=[...chunks.values()],n1=f=>cs.reduce((a,c)=>a+f(c),0);
+console.log({edges:edges.length,nodes:nodes.length,km:Math.round(edges.reduce((a,e)=>a+e.len,0)/100)/10,mainKm:Math.round(cl[main]/100)/10,buildings:B.length,kinds:cnt,sinif:ovw.map(a=>a.length/5),conflict:st,narrowed,fences:n1(c=>c.f.reduce((a,y)=>a+y.p.length/5,0)),yardItems:n1(c=>c.y.length),trees:n1(c=>c.t.length),poles:n1(c=>c.l.length),objects:n1(c=>(c.o||[]).length),signs:ns,crossings:xr.length,poi:poi.length,chunks:chunks.size,chunkMB:(bytes/1e6).toFixed(2)});

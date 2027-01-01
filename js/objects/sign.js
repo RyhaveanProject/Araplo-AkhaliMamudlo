@@ -1,0 +1,6 @@
+// Yazılı lövhə: canvas tekstura, yaddaşda təkrar istifadə olunur
+import * as THREE from 'three';
+const C=new Map();
+export function signMaterial(lines,{bg='#f4f4f0',fg='#111',border=null,w=512,h=128}={}){const k=JSON.stringify([lines,bg,fg,border,w,h]);if(C.has(k))return C.get(k);const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,w,h);if(border){g.strokeStyle=border;g.lineWidth=8;g.strokeRect(6,6,w-12,h-12)}g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';const n=lines.length;lines.forEach((t,i)=>{const F=s=>g.font=`700 ${s}px "Noto Sans Georgian","Fira XC",Sylfaen,Arial,sans-serif`;F(40);/* bir dəfə ölç: hər yeni ölçü gürcü şriftini yenidən axtarır, 20-40 ms */const u=g.measureText(t).width/40;F(Math.floor(Math.max(10,Math.min(h/n*.72,(w-36)/u))));g.fillText(t,w/2,h*(i+.5)/n)});const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;const m=new THREE.MeshStandardMaterial({map:t,roughness:.6});m.userData.shared=1;C.set(k,m);return m}
+// yaw: lövhənin üzü (+Z yerli) hara baxır; X,Y,Z chunk-a nisbi mərkəz
+export function signMesh(X,Y,Z,yaw,W,Hh,lines,o){const m=new THREE.Mesh(new THREE.PlaneGeometry(W,Hh),signMaterial(lines,{w:512,h:Math.max(64,Math.round(512*Hh/W)),...o}));m.position.set(X,Y,Z);m.rotation.y=yaw;return m}
