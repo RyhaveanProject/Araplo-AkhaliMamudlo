@@ -2,14 +2,15 @@
 const KEY='kendyolu.settings.v1';
 export const PRESETS={
  low:   {pixel:.8, shadows:'off', draw:500,  trees:.45,grass:0,    aa:'off',fx:false,traffic:8, peds:6, env:'low'},
- medium:{pixel:1,  shadows:'low', draw:750,  trees:.75,grass:0,    aa:'msaa',fx:false,traffic:12,peds:12,env:'low'},
+ medium:{pixel:1.5, shadows:'low', draw:750,  trees:.75,grass:0,    aa:'msaa',fx:false,traffic:12,peds:12,env:'low'},
  high:  {pixel:1.5,shadows:'high',draw:1100, trees:1,  grass:.6,   aa:'msaa',fx:true, traffic:18,peds:18,env:'high'},
  ultra: {pixel:2,  shadows:'ultra',draw:1600,trees:1,  grass:1,    aa:'msaa',fx:true, traffic:26,peds:26,env:'high'},
 };
 export const DEFAULTS={quality:'auto',fps:60,time:'day',car:'f10',plates:{},colors:{},
  units:'kmh',steerSens:1,steerAssist:true,gyro:false,gyroSens:1,gyroDead:3,gyroSmooth:.75,gyroInvert:false,
  abs:true,tcs:true,esp:true,gearbox:'auto',autoCancel:true,camShake:true,dynFov:true,
- volMaster:.9,volEngine:.9,volFx:.9,volAmb:.6,camera:0,traffic:true,peds:true,autoReset:true,showPerf:false,lastPos:null};
+ volMaster:.9,volEngine:.9,volFx:.9,volAmb:.6,camera:0,traffic:true,peds:true,autoReset:true,showPerf:false,lastPos:null,
+ btnSize:'s',btnAlpha:.5,showG:null,startAt:'',hintHome:false};
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 export const S=Object.assign({},DEFAULTS);
 export function load(){let j={};try{j=JSON.parse(store.get(KEY)||'{}')||{}}catch{}Object.assign(S,DEFAULTS,j);S.first=!store.get(KEY);if(!S.gfx)S.gfx={...PRESETS.medium};return S}

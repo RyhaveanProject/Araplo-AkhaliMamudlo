@@ -4,7 +4,20 @@
 - Yollar, çaylar, kənd adları: © OpenStreetMap contributors, ODbL 1.0
 - Bina konturları: Microsoft ML Buildings (ODbL) və OpenStreetMap. Hamısı Overture Maps 2026-12-16 buraxılışından
 - Hündürlük: Terrain Tiles on AWS (Mapzen/Tilezen; SRTM və digər açıq mənbələr)
-- Yer rəngi: dəyişdirilmiş Copernicus Sentinel məlumatı ehtiva edir, 2026 (Sentinel-2 L2A, 17.05.2026)
+- Yer rəngi, dam rəngi, istixanaların yeri, ağacların yeri: dəyişdirilmiş Copernicus Sentinel məlumatı ehtiva edir, 2025–2026 (Sentinel-2 L2A, 33 buludsuz tarix; yer rəngi 17.05, 20.05 və 04.06.2026; uzaq relyef 17.05.2026)
+- Google, Yandex, Bing, Apple və Esri şəkillərindən istifadə olunmayıb
+
+### Nə ölçülüb, nə təxmindir
+| Ölçülmüş | Təxmin |
+|---|---|
+| yolların xətti, dəmir yolu, çaylar (OSM) | yolun eni; etiketsiz küçələrin örtüyü (400 m-dəki etiketli küçələrə görə) |
+| evlərin yeri və konturu (Microsoft ML, OSM); yola toxunan 198 bina 3,1 m-ə qədər sürüşdürülüb və ya kəsilib | mərtəbə sayı, divar materialı, pəncərə, eyvan, şüşəbənd |
+| istixana olan sahələr (peykdə plyonka izi, piksel 10 m) | hər istixananın dəqiq sərhədi və sayı |
+| damın ümumi rəngi | dam forması və örtük növü |
+| ağaclıq və kanal boyu kolluq (NDVI) | tək-tək ağacların yeri və növü |
+| | hasar, darvaza, talvar, bostan, dirək, qaz borusu, həyət sərhədi |
+
+Təkrar qurmaq (iş qovluğu `game/`-in üstündədir, Overture faylları `data/`-da): `overture.py` → `geojson.py` → `sentinel-scan.py` → `sentinel-stack.py` → `sentinel-features.py` → `node build-chunks.mjs`. `fetch-osm.mjs` istixanaları gətirmir, ondan sonra `sentinel-features.py` işləməlidir.
 
 `area.geojson`, `roads.json` və `chunks/` ODbL altında paylaşılır.
 

@@ -25,10 +25,28 @@ export class Input{
   // mənbə dəyişəndə kəskin sıçrayış olmasın
   if(this.src!==this._ls){this.blend=.25;this._ls=this.src}this.blend=Math.max(0,(this.blend||0)-dt);if(this.blend>0)rate=Math.min(rate,4);this.steer+=clamp(tgt-this.steer,-rate*dt,rate*dt);this.steer=clamp(this.steer,-1,1)}
 }
-// Toxunma ilə sükan + pedallar
+// Toxunma ilə sükan + pedallar. lostpointercapture: HUD gizlənəndə (pauza, telefon çevriləndə) pedal basılı qalmasın
+const END=['pointerup','pointercancel','lostpointercapture'];
+// Düymə: toxunmada barmaq qalxanda dərhal işləyir (iOS-da başqa barmaq pedalda olanda "click" gəlmir), siçan və klaviaturada adi klik
+export function tap(b,f){let id=null,t=-1e9;b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||id!==null)return;id=e.pointerId;b.classList.add('prs')});
+ b.addEventListener('pointerup',e=>{if(e.pointerId!==id)return;id=null;b.classList.remove('prs');t=performance.now();const r=b.getBoundingClientRect(),m=14;if(e.clientX>r.left-m&&e.clientX<r.right+m&&e.clientY>r.top-m&&e.clientY<r.bottom+m)f()});
+ for(const n of['pointercancel','lostpointercapture'])b.addEventListener(n,e=>{if(e.pointerId===id){id=null;b.classList.remove('prs')}});
+ b.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});b.addEventListener('click',()=>{if(performance.now()-t>700)f()})}
+// Səhifənin böyüməsi, uzun basma menyusu və kopyalama bağlıdır (mətn sahələri istisna)
+export function lockPage(){const txt=e=>!!e.target?.closest?.('input:not([type=range]):not([type=color]):not([type=file]),textarea'),no=e=>{if(!txt(e)&&e.cancelable)e.preventDefault()},o={passive:false,capture:true};
+ for(const n of['selectstart','copy','cut','contextmenu','dragstart'])document.addEventListener(n,no,o);
+ for(const n of['gesturestart','gesturechange','gestureend'])document.addEventListener(n,e=>e.preventDefault(),o);
+ document.addEventListener('touchmove',e=>{if((e.touches.length>1||e.scale&&e.scale!==1)&&e.cancelable)e.preventDefault()},o);
+ document.addEventListener('dblclick',no,o);addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},o);
+ // iki-üç dəfə toxunma: ikinci toxunuşun standart təsiri (böyütmə) ləğv olunur, düymənin klikini özümüz göndəririk
+ let lt=-1e9,sx=0,sy=0,mv=false;document.addEventListener('touchstart',e=>{const q=e.changedTouches[0];sx=q.clientX;sy=q.clientY;mv=e.touches.length>1;
+  // oyun sahəsində və HUD-da uzun basma heç nə açmasın (giroskop düyməsi istisna: icazə üçün əsl klik lazımdır)
+  if(e.cancelable&&e.target.closest?.('#gl,#bm,#wheel,.ped,#gear,#top,.hb:not(#bgyro)')){e.preventDefault();const f=document.activeElement;if(f&&/INPUT|SELECT/.test(f.tagName))f.blur()}},{passive:false});
+ document.addEventListener('touchmove',e=>{const q=e.changedTouches[0];if(Math.hypot(q.clientX-sx,q.clientY-sy)>10)mv=true},{passive:true});
+ document.addEventListener('touchend',e=>{const now=performance.now(),dbl=now-lt<400;lt=now;if(!dbl||e.defaultPrevented||!e.cancelable||e.target.closest?.('input,select,textarea'))return;e.preventDefault();if(mv)return;const b=e.target.closest?.('button,label,a');if(b&&!b.disabled)b.click()},{passive:false})}
 export function bindTouch(inp,el){const w=el.querySelector('#wheel');let id=null,a0=0,acc=0;const ang=e=>{const r=w.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)};
- w.addEventListener('pointerdown',e=>{id=e.pointerId;w.setPointerCapture(id);a0=ang(e);acc=inp.steer*130*Math.PI/180;inp.t.wheelOn=true;e.preventDefault()});w.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;let a=ang(e),d=a-a0;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;acc=clamp(acc+d,-2.35,2.35);a0=a;inp.t.wheel=clamp(acc/(130*Math.PI/180)*S.steerSens,-1,1)});
- const end=e=>{if(e.pointerId!==id)return;id=null;inp.t.wheelOn=false;inp.t.wheel=0};w.addEventListener('pointerup',end);w.addEventListener('pointercancel',end);
- const ped=(q,k)=>{const b=el.querySelector(q);let p=null;const val=e=>{const r=b.getBoundingClientRect();return clamp(.45+.55*(1-(e.clientY-r.top)/r.height)*1.5,.35,1)};b.addEventListener('pointerdown',e=>{p=e.pointerId;b.setPointerCapture(p);inp.t[k]=val(e);b.classList.add('on');e.preventDefault()});b.addEventListener('pointermove',e=>{if(e.pointerId===p)inp.t[k]=val(e)});const u=e=>{if(e.pointerId!==p)return;p=null;inp.t[k]=0;b.classList.remove('on')};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u)};ped('#pgas','thr');ped('#pbrake','brk');
- const hold=(q,k,v=1)=>{const b=el.querySelector(q);b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);inp.t[k]=v;b.classList.add('on');e.preventDefault()});for(const n of['pointerup','pointercancel'])b.addEventListener(n,()=>{inp.t[k]=v===true?false:0;b.classList.remove('on')})};hold('#phb','hb');hold('#bhorn','horn',true);
+ w.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;w.classList.add('on');inp.t.wheel=inp.steer;w.setPointerCapture(id);a0=ang(e);acc=inp.steer*130*Math.PI/180;inp.t.wheelOn=true;e.preventDefault()});w.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;let a=ang(e),d=a-a0;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;acc=clamp(acc+d,-2.35,2.35);a0=a;inp.t.wheel=clamp(acc/(130*Math.PI/180)*S.steerSens,-1,1)});
+ const end=e=>{if(e.pointerId!==id)return;id=null;w.classList.remove('on');inp.t.wheelOn=false;inp.t.wheel=0};for(const n of END)w.addEventListener(n,end);
+ const ped=(q,k)=>{const b=el.querySelector(q);let p=null;const val=e=>{const r=b.getBoundingClientRect();return clamp(.45+.55*(1-(e.clientY-r.top)/r.height)*1.5,.35,1)};b.addEventListener('pointerdown',e=>{if(p!==null)return;p=e.pointerId;b.setPointerCapture(p);inp.t[k]=val(e);b.classList.add('on');e.preventDefault()});b.addEventListener('pointermove',e=>{if(e.pointerId===p)inp.t[k]=val(e)});const u=e=>{if(e.pointerId!==p)return;p=null;inp.t[k]=0;b.classList.remove('on')};for(const n of END)b.addEventListener(n,u)};ped('#pgas','thr');ped('#pbrake','brk');
+ const hold=(q,k,v=1)=>{const b=el.querySelector(q);b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);inp.t[k]=v;b.classList.add('on');e.preventDefault()});for(const n of END)b.addEventListener(n,()=>{inp.t[k]=v===true?false:0;b.classList.remove('on')})};hold('#phb','hb');hold('#bhorn','horn',true);
  el.addEventListener('contextmenu',e=>e.preventDefault())}
