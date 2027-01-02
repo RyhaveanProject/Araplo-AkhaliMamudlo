@@ -1,0 +1,22 @@
+// 10 dəq təsadüfi sürüş (real xəritə, kələ-kötür səth, divarlar, maşınlar), sürət ölçümü, təkrarlanma, ssenarilər
+import fs from 'fs';const arg=process.argv[2]&&!process.argv[2].startsWith('-')?process.argv[2]:'',cf=process.argv.indexOf('--cars');process.argv=['','','none',...(cf>0?['--cars',process.argv[cf+1]]:[])];
+const {CARS,mk,run,inp,settle}=await import('./physics-selftest.mjs');const {M,loadMap,Hash}=await import('../js/map.js');const {Vehicle,STEP:H}=await import('../js/physics.js');const {E}=await import('../js/envstate.js');
+const root=new URL('../',import.meta.url);globalThis.fetch=async u=>{const b=fs.readFileSync(new URL(u,root));return{ok:true,json:async()=>JSON.parse(b),arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}};
+const ids=arg?arg.split(','):CARS.map(c=>c.id),list=CARS.filter(c=>ids.includes(c.id));const F=(x,n=2)=>(+x).toFixed(n);
+// --- ssenarilər (hamar meydan)
+for(const C of list){const o=[];
+ if(!['ev','ecvt'].includes(mk(C).K.gt)){const v=mk(C);settle(v);inp(v,{thr:.3});let n=0,last=v.gear;run(v,40,()=>{if(v.gear!==last){n++;last=v.gear}});o.push(`30% qaz 40 s: ${F(v.speed*3.6,0)} km/h g${v.gear} keçid ${n}`);if(v.K.gt==='at'){const g0=v.gear;inp(v,{thr:1});run(v,1);o.push(`kickdown ${g0}->${v.gear}`)}}
+ if(mk(C).K.gt==='mt'){const v=mk(C);v.manual=true;v.autoClutch=false;v.in.clutch=1;settle(v);inp(v,{});run(v,1);const i=v.rpm|0;v.in.clutch=0;run(v,1.5);o.push(`boş ${i}, mufta birdən: stop=${v.stalled}`);v.mode='N';v.in.starter=1;run(v,2);v.in.starter=0;run(v,1);o.push(`starter: ${v.engineOn} ${v.rpm|0}`);v.in.clutch=1;v.mode='D';v.in.thr=.5;run(v,.6);run(v,2,t=>{v.in.clutch=Math.max(0,1-t/1.6)});o.push(`əl ilə tərpənmə ${F(v.speed*3.6,0)} km/h on=${v.engineOn}`)}
+ if(mk(C).single){const v=mk(C);settle(v);inp(v,{thr:.6});run(v,6);const s=v.soc,a=v.speed;let g=0;inp(v,{});run(v,3,()=>{g=Math.min(g,v.g[2])});o.push(`qaz buraxanda ${F(-g)}g, soc ${F((v.soc-s)*100,3)}%`);if(v.K.hyb){inp(v,{brk:.25});const s2=v.soc;run(v,3);o.push(`əyləc regen +${F((v.soc-s2)*100,2)}%`)}const e=mk(C);settle(e);inp(e,{thr:.12});run(e,5);o.push(`az qaz ev=${e.ev} ${F(e.speed*3.6,0)}`)}
+ {const v=mk(C);settle(v);v.v[2]=-25;for(const w of v.W)w.w=25/C.rW;v.speed=25;v.gear=C.gears.length>1?4:1;inp(v,{thr:.25});run(v,.5);const A=[];for(const s of[.9,-.9,0]){v.in.steer=s;run(v,1,()=>{A.push(Math.abs(v.driftAng))})}run(v,2);o.push(`siçan 90 km/h maks sürüşmə ${F(Math.max(...A),1)}° son yaw ${F(v.w[1])} up ${F(v.up)}`)}
+ {const v=mk(C);v.mode='R';inp(v,{thr:.5});run(v,3);o.push(`R ${F(v.speed*3.6,0)}`)}
+ {const v=mk(C);v.Tc=0;E.temp=0;v.mode='N';inp(v,{});run(v,3);const r0=v.rpm|0;v.mode='D';let t=0;inp(v,{thr:.3});while(v.Tc<80&&t<900){run(v,10);t+=10;v.p[2]=0}o.push(`soyuq boş ${r0}, 80°C ${t}s`);E.temp=15}
+ console.log(C.id,o.join(' | '))}
+// --- real xəritə
+await loadMap();const st=M.map.start;let seed=7;const R=()=>{seed=Math.imul(seed^seed>>>15,2246822519)+0x9e3779b9|0;return((seed^seed>>>13)>>>0)/4294967296};
+const drive=(C,sec,s0)=>{seed=s0;const v=new Vehicle(C,-C.wb/2,C.wb/2);v.place(st.x,st.z,0);const ob=new Hash(12);for(let i=0;i<500;i++){const x=st.x+(R()-.5)*900,z=st.z+(R()-.5)*900;if(R()<.5){const o={t:1,x,z,r:.15+R()*.3,y:1e9};ob.add(x,z,x,z,o)}else{const a=R()*6.28,l=3+R()*12,o={t:0,ax:x,az:z,bx:x+Math.cos(a)*l,bz:z+Math.sin(a)*l,y:1e9};ob.add(o.ax,o.az,o.bx,o.bz,o)}}
+ const cars=[0,1,2,3].map(i=>({x:st.x+20*i-30,z:st.z-25,y:0,dx:1,dz:0,hl:2.2,hw:.9,m:1400,vx:0,vz:0}));for(const c of cars)c.y=M.h?v.env.ground(c.x,c.z).h:0;
+ let mxY=0,mnY=0,flip=0,top=0,mxv=0;const N=sec/H|0;const t0=performance.now();for(let i=0;i<N;i++){if(i%200===0){v.in.thr=R()<.75?R()*1.3:0;v.in.brk=R()<.2?R():0;v.in.hb=R()<.05?1:0;v.in.steer=R()<.5?(R()-.5)*2:(R()-.5)*.3;if(R()<.05)v.mode=v.mode==='D'?'R':'D';E.wet=E.rain=R()<.5?R():0}
+  v.step(H,ob,cars);if(i%24===0){const h=v.p[1]-v.env.ground(v.p[0],v.p[2],v.p[1]).h-C.cgh;mxY=Math.max(mxY,h);mnY=Math.min(mnY,h);top=Math.max(top,Math.abs(v.speed));if(v.up<.3){flip++;if(flip%50===0)v.place(v.p[0],v.p[2],0)}if(Math.hypot(v.p[0]-st.x,v.p[2]-st.z)>440)v.place(st.x+(R()-.5)*300,st.z+(R()-.5)*300,R()*6)}}
+ return{v,ms:(performance.now()-t0)/N,mxY,mnY,flip,top}};
+for(const C of list){const r=drive(C,600,11),a=drive(C,30,5),b=drive(C,30,5);console.log(`${C.id} 10 dəq: NaN-sıfırlama ${r.v.resets||0}, hündürlük ${F(r.mnY)}..${F(r.mxY)} m, maks ${F(r.top*3.6,0)} km/h, aşma nümunəsi ${r.flip}, addım ${F(r.ms,4)} ms, determinist ${a.v.p.join()===b.v.p.join()}`)}

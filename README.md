@@ -34,14 +34,14 @@ Foto çəkəndə: divarın qarşısında dur, bütün divar kadra düşsün, hav
 Damların ilkin rəngi Sentinel-2 peyk şəklindən təxmini hesablanıb (piksel 10 m), dəqiq deyil.
 
 ## Hazır 3D maşın modeli qoymaq
-GLB faylını `assets/cars/` qovluğuna at, `js/cars.js`-də həmin maşının `glb:null` yerinə `glb:'assets/cars/f10.glb'` yaz. Ölçü avtomatik uyğunlaşır. Adında `plate` olan hissəyə nömrə nişanı düşür. Modelin lisenziyasını yoxla.
+Maşın modelləri `assets/cars/<id>.glb` (oyunçu) və `<id>_low.glb` (trafik) fayllarıdır. Mənbə və müəlliflər `CREDITS.md`-dədir.
 
 ## Kod
 | Fayl | Nə edir |
 |---|---|
 | `js/map.js` | hündürlük, yol qrafı, marşrut |
 | `js/world.js` | relyef, yol, ev, hasar, ağac, səma, chunk yükləmə |
-| `js/cars.js` | 8 maşının göstəriciləri, modeli, nömrə nişanı |
+| `js/cars.js` | 5 maşının göstəriciləri, modeli, nömrə nişanı |
 | `js/physics.js` | asqı, təkər, mühərrik, qutu, ABS/TCS/ESP, toqquşma |
 | `js/editor.js`, `js/houses.js` | ev redaktoru və ev dəyişiklikləri |
 | `js/traffic.js` | NPC maşın və piyadalar |

@@ -51,20 +51,31 @@ Bunlar oyundakı konkret modellərin öz yazıları deyil: eyni silindr sayına 
 
 | Oyunda | Yazı | Kolleksiya |
 |---|---|---|
-| BMW boş gediş | G13-16-Low Engine Idling | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |
-| BMW F30/F10 orta dövr | VEHCar_Car engine start medium distance; idle; idle_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
-| BMW yüksək dövr | VEHRace_1972 Porsche in fast; idle; stop_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
-| BMW ən yüksək dövr | VEHRace_1972 Porsche drive by fastw_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
-| BMW F10, X5 | R03-54-Old Auto Motor Constant High Speed | https://archive.org/details/Red_Library_Cars_2 |
-| X5 boş gediş | G13-18-Big Engine Idle | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |
-| AMG, X6 boş gediş | G13-15-V8 Engine Idle Out | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |
-| AMG, X6 V8 | VEHCar_Large car interior start & drive; speeds_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
-| AMG V8 | VEHCar_Thunderbird in fast and stop with skid; engine_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
-| Lada boş gediş | R16-59-Steady Idling Motor | https://archive.org/details/Red_Library_Cars_3 |
-| Lada 07, Prius (4 silindr) | G13.1-16-Hillman Minx | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |
-| Lada, Prius (4 silindr) | G13-23-Austin Motor Car | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |
-| Lada 011 (4 silindr) | VEHAtv_VW dune buggy starts & drives around_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
+| Range Rover Startech (V8) boş gediş | G13-15-V8 Engine Idle Out | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |
+| Range Rover Startech (V8) | VEHCar_Large car interior start & drive; speeds_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
+| Velar boş gediş | G13-16-Low Engine Idling | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |
+| Velar orta dövr | R03-54-Old Auto Motor Constant High Speed | https://archive.org/details/Red_Library_Cars_2 |
+| Velar orta dövr | VEHCar_Car engine start medium distance; idle; idle_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
+| Velar yüksək dövr | VEHRace_1972 Porsche in fast; idle; stop_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
+| Velar ən yüksək dövr | VEHRace_1972 Porsche drive by fastw_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
+| VAZ-21011 boş gediş | R16-59-Steady Idling Motor | https://archive.org/details/Red_Library_Cars_3 |
+| VAZ-21011 | VEHAtv_VW dune buggy starts & drives around_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
+| Prius | G13.1-16-Hillman Minx | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |
+| VAZ-21011, Prius | G13-23-Austin Motor Car | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |
 | Prius, NPC maşınlar | G13-19-Car Steady 30 MPH | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |
+| Tesla Model S | mühərrik səsi yoxdur: uyğun real yazı tapılmayıb | |
+| yağış (salonda və çöldə eyni yazı: dam üstünə yağış) | RAINInt_Rain on a flat roof_CS_USC | https://archive.org/details/SSE_Library_RAIN |
+| külək; həm də sürətlə artan hava səsi | WIND_Jim Cook?s wind; bluster; prairie wind_CS_USC | https://archive.org/details/SSE_Library_WIND |
+| yaş yolda təkər (mühərrik süzülüb) | G13-36-Car in Rain | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |
+| quşlar (uzaq maşın süzülüb) | G13.1-25-Car in Distance with Birds | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |
+| gecə cırcıramaları (maşın süzülüb) | G13-30-Crickets and Car Motor | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |
+| xoruz | G12-24-Rooster Crow | https://archive.org/details/GOLD_TAPE_12_Animals |
+| it hürməsi (3 kəsik) | ANMLDog_Distant dogs barking; growling; whimpering_CS_USC | https://archive.org/details/SSE_Library_ANIMALS |
+| qapı açılması və bağlanması | VEHDoor_Car door movement_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
+| köhnə əyləcin cırıltısı (yalnız VAZ-21011) | G13-37-Squeaky Brakes | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |
+| işə düşmə, Range Rover Startech və Velar | VEHCar_Large car interior start & drive; speeds_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
+| işə düşmə, VAZ-21011 | VEHCar_Car engine start medium distance; idle; idle_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
+| mühərrikin sönməsi | VEHRace_1972 Porsche in fast; idle; stop_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
 | təkər sürüşməsi | R04-05-Car with Tires Squealing | https://archive.org/details/Red_Library_Cars_2 |
 | çınqıl yol | VEHCar_Car starts; peels out on dirt; drives off;_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
 | yol və külək səsi | VEHInt_Steady car driving; Could be interior or_CS_USC | https://archive.org/details/SSE_Library_VEHICLES |
@@ -85,3 +96,21 @@ ambientCG, CC0: Asphalt026C, Gravel043, Grass004, Ground048, Plaster001, Bricks0
 - Fira Sans Extra Condensed, SIL OFL 1.1 (`css/fira/OFL.txt`)
 
 Maşın adları yalnız modelin hansı ölçü və göstəricilərə əsaslandığını bildirir. Loqo istifadə olunmayıb, istehsalçılarla əlaqə yoxdur.
+
+## Avtomobil modelləri
+
+Modellər istifadəçinin verdiyi GTA V mod arxivlərindən GLB formatına çevrilib (`assets/cars/`). Müəlliflik hüququ modellərin müəlliflərinə məxsusdur. Arxivlərin heç birində yenidən yayım üçün açıq icazə yazılmayıb: saytı ictimai saxlamaq üçün müəlliflərdən icazə almaq lazımdır.
+
+| Maşın | Arxiv | Müəllif (Readme-də yazıldığı kimi) |
+|---|---|---|
+| VAZ-2101/21011 | VAZ-2101-21011-LADA(AKROM) | AKROM |
+| Toyota Prius XW30 | Toyota_Prius30 | çevirən: r1-5-qwertyuiop |
+| Range Rover Velar | evcvelar | gt@cool + EVC |
+| Range Rover Startech | Range_Rover_Vogue_Startech_V1.5 | 青果丶, əsas model: Platinum Motorsport (GTA SA) |
+| Tesla Model S | Tesla_Model_S | Dreamsky, teksturalar: manen |
+
+`Toyota_Prius_2003_Hybrid_By_Movado_Gaming` istifadə olunmayıb: müəllif Readme-də çevirməyi və sayta yükləməyi qadağan edib.
+
+Çevirmə: orijinal həndəsədən kənardan və sürücü yerindən heç vaxt görünməyən üçbucaqlar atılıb, qalanı millimetr dəqiqliyi ilə sadələşdirilib, bütün teksturalar WebP-yə keçirilib. Oyunun (GTA V) ortaq teksturaları arxivlərdə yoxdur, onların yerinə düz rəng qoyulub. Ölçü real təkər bazasına görə düzəldilib.
+
+Hava məlumatı: [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), yalnız qeyri-kommersiya istifadəsi üçün.

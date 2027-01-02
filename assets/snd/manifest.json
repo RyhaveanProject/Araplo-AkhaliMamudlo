@@ -1,39 +1,34 @@
 {
  "engines": {
-  "i6": {
+  "v8b": {
    "gain": 1,
    "loops": [
     {
-     "f": "i6_0.mp3",
-     "len": 3.01313,
+     "f": "v8b_0.mp3",
+     "len": 2.47225,
      "pre": 0.15,
-     "rpm": 1158
+     "rpm": 1065
     },
     {
-     "f": "i6_1.mp3",
-     "len": 2.97388,
+     "f": "v8b_1.mp3",
+     "len": 2.99662,
      "pre": 0.15,
-     "rpm": 2005
+     "rpm": 1878
     },
     {
-     "f": "i6_2.mp3",
-     "len": 3.0265,
+     "f": "v8b_2.mp3",
+     "len": 3.01162,
      "pre": 0.15,
-     "rpm": 3216
+     "rpm": 3220
     },
     {
-     "f": "i6_3.mp3",
-     "len": 2.17,
+     "f": "v8b_3.mp3",
+     "len": 2.97275,
      "pre": 0.15,
-     "rpm": 4600
-    },
-    {
-     "f": "i6_4.mp3",
-     "len": 2.60294,
-     "pre": 0.15,
-     "rpm": 6250
+     "rpm": 3583
     }
-   ]
+   ],
+   "start": "start_big"
   },
   "i6b": {
    "gain": 1,
@@ -68,124 +63,26 @@
      "pre": 0.15,
      "rpm": 6250
     }
-   ]
+   ],
+   "start": "start_big"
   },
-  "x5": {
-   "gain": 0.9,
+  "prius": {
+   "gain": 0.55,
    "loops": [
     {
-     "f": "x5_0.mp3",
-     "len": 3.00862,
+     "f": "prius_0.mp3",
+     "len": 3.026,
      "pre": 0.15,
-     "rpm": 1158
+     "rpm": 2300
     },
     {
-     "f": "x5_1.mp3",
-     "len": 3.01762,
-     "pre": 0.15,
-     "rpm": 2115
-    },
-    {
-     "f": "x5_2.mp3",
-     "len": 2.97906,
-     "pre": 0.15,
-     "rpm": 3270
-    },
-    {
-     "f": "x5_3.mp3",
-     "len": 2.17,
-     "pre": 0.15,
-     "rpm": 4600
-    }
-   ]
-  },
-  "v8": {
-   "gain": 1.1,
-   "loops": [
-    {
-     "f": "v8_0.mp3",
-     "len": 2.47225,
-     "pre": 0.15,
-     "rpm": 1065
-    },
-    {
-     "f": "v8_1.mp3",
-     "len": 3.00519,
-     "pre": 0.15,
-     "rpm": 1705
-    },
-    {
-     "f": "v8_2.mp3",
-     "len": 2.99769,
-     "pre": 0.15,
-     "rpm": 2755
-    },
-    {
-     "f": "v8_3.mp3",
-     "len": 1.20056,
-     "pre": 0.15,
-     "rpm": 3618
-    },
-    {
-     "f": "v8_4.mp3",
-     "len": 2.97275,
-     "pre": 0.15,
-     "rpm": 4478.75
-    }
-   ]
-  },
-  "v8b": {
-   "gain": 1,
-   "loops": [
-    {
-     "f": "v8b_0.mp3",
-     "len": 2.47225,
-     "pre": 0.15,
-     "rpm": 1065
-    },
-    {
-     "f": "v8b_1.mp3",
-     "len": 2.99662,
-     "pre": 0.15,
-     "rpm": 1878
-    },
-    {
-     "f": "v8b_2.mp3",
-     "len": 3.01162,
-     "pre": 0.15,
-     "rpm": 3220
-    },
-    {
-     "f": "v8b_3.mp3",
-     "len": 2.97275,
-     "pre": 0.15,
-     "rpm": 3583
-    }
-   ]
-  },
-  "lada07": {
-   "gain": 1,
-   "loops": [
-    {
-     "f": "lada07_0.mp3",
-     "len": 2.58956,
-     "pre": 0.15,
-     "rpm": 1356
-    },
-    {
-     "f": "lada07_1.mp3",
-     "len": 2.60081,
-     "pre": 0.15,
-     "rpm": 2232
-    },
-    {
-     "f": "lada07_2.mp3",
+     "f": "prius_1.mp3",
      "len": 3.02712,
      "pre": 0.15,
      "rpm": 2850
     },
     {
-     "f": "lada07_3.mp3",
+     "f": "prius_2.mp3",
      "len": 2.62831,
      "pre": 0.15,
      "rpm": 3900
@@ -213,30 +110,9 @@
      "pre": 0.15,
      "rpm": 3900
     }
-   ]
-  },
-  "prius": {
-   "gain": 0.55,
-   "loops": [
-    {
-     "f": "prius_0.mp3",
-     "len": 3.026,
-     "pre": 0.15,
-     "rpm": 2300
-    },
-    {
-     "f": "prius_1.mp3",
-     "len": 3.02712,
-     "pre": 0.15,
-     "rpm": 2850
-    },
-    {
-     "f": "prius_2.mp3",
-     "len": 2.62831,
-     "pre": 0.15,
-     "rpm": 3900
-    }
-   ]
+   ],
+   "start": "start_small",
+   "squeal": 1
   },
   "quiet4": {
    "gain": 0.6,
@@ -293,6 +169,63 @@
   },
   "tock": {
    "f": "tock.mp3"
+  },
+  "rain": {
+   "f": "rain.mp3",
+   "len": 10.0,
+   "pre": 0.15
+  },
+  "wind": {
+   "f": "wind.mp3",
+   "len": 11.0,
+   "pre": 0.15
+  },
+  "wetroad": {
+   "f": "wetroad.mp3",
+   "len": 4.0,
+   "pre": 0.15
+  },
+  "birds": {
+   "f": "birds.mp3",
+   "len": 15.0,
+   "pre": 0.15
+  },
+  "crickets": {
+   "f": "crickets.mp3",
+   "len": 14.0,
+   "pre": 0.15
+  },
+  "rooster": {
+   "f": "rooster.mp3"
+  },
+  "dog1": {
+   "f": "dog1.mp3"
+  },
+  "dog2": {
+   "f": "dog2.mp3"
+  },
+  "dog3": {
+   "f": "dog3.mp3"
+  },
+  "door_open": {
+   "f": "door_open.mp3"
+  },
+  "door_close": {
+   "f": "door_close.mp3"
+  },
+  "squeal": {
+   "f": "squeal.mp3"
+  },
+  "start_big": {
+   "f": "start_big.mp3",
+   "fire": 0.7
+  },
+  "start_small": {
+   "f": "start_small.mp3",
+   "fire": 0.7
+  },
+  "stop": {
+   "f": "stop.mp3"
   }
  }
 }
