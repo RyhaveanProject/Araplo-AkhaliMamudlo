@@ -226,6 +226,9 @@
   },
   "stop": {
    "f": "stop.mp3"
+  },
+  "thunder": {
+   "f": "thunder.mp3"
   }
  }
 }

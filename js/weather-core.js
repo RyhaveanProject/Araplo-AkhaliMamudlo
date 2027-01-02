@@ -46,13 +46,13 @@ export class Feed{
   try{const r=await this.fetch(apiURL(),{signal:ac.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(r.status===429){wait=H;throw Error('HTTP 429')}const j=await r.json().catch(()=>null);if(!r.ok)throw Error(j?.reason||'HTTP '+r.status);this.d=parse(j);this.at=this.now();this.ok=true;this.fail=0;this.err='';this.next=this.at+H;this.save();return true}
   catch(e){this.ok=false;this.fail++;this.err=e.name==='AbortError'?'vaxt bitdi':String(e.message||e);this.next=this.now()+(wait||Math.min(H,5*MIN*2**(this.fail-1)));this.save();return false}
   finally{clearTimeout(tm)}}}
-export const MODES=[['live','Canlı'],['clear','Açıq'],['cloudy','Buludlu'],['rain','Yağış'],['heavy','Güclü yağış'],['fog','Duman'],['snow','Qar']];
-const MAN={clear:{cloud:.08,rain:0,snow:0,vis:20000,k:1},cloudy:{cloud:.85,rain:0,snow:0,vis:15000,k:1},rain:{cloud:.95,rain:3,snow:0,vis:6000,k:1.2,hum:92},heavy:{cloud:1,rain:18,snow:0,vis:1800,k:1.6,hum:96},fog:{cloud:.9,rain:0,snow:0,vis:130,k:.2,hum:99},snow:{cloud:1,rain:0,snow:1.5,vis:1500,k:1,hum:92}};
+export const MODES=[['live','Canlı'],['clear','Açıq'],['cloudy','Buludlu'],['rain','Yağış'],['heavy','Güclü yağış'],['storm','Tufan və ildırım'],['fog','Duman'],['snow','Qar']];
+const MAN={clear:{cloud:.08,rain:0,snow:0,vis:20000,k:1},cloudy:{cloud:.85,rain:0,snow:0,vis:15000,k:1},rain:{cloud:.95,rain:3,snow:0,vis:6000,k:1.2,hum:92},heavy:{cloud:1,rain:18,snow:0,vis:1800,k:1.6,hum:96},storm:{cloud:1,rain:22,snow:0,vis:1600,k:2.2,hum:97,storm:true},fog:{cloud:.9,rain:0,snow:0,vis:130,k:.2,hum:99},snow:{cloud:1,rain:0,snow:1.5,vis:1500,k:1,hum:92}};
 export const NEUTRAL={temp:15,hum:50,cloud:0,rain:0,snow:0,depth:0,vis:20000,wind:{x:0,z:0,speed:0,gust:0},code:null};
 export function snowAllowed(temp,t){const m=new Date(t+4*H).getUTCMonth();return temp<=2&&(m>=10||m<=2)} // Gürcüstan vaxtı, noyabr–mart
 // əl rejimi: temperatur və külək canlı məlumatdan, qalanı seçimdən
 export function manual(mode,b){const m=MAN[mode]||MAN.clear,w=b.wind,s=clamp(w.speed||2,1,mode==='fog'?1.5:20)*m.k,l=Math.hypot(w.x,w.z),x=l?w.x/l:.8,z=l?w.z/l:.6;return{...b,...m,hum:m.hum??Math.min(b.hum,70),temp:m.rain?Math.max(2,b.temp):b.temp,depth:0,code:null,wind:{x:x*s,z:z*s,speed:s,gust:s*1.5}}}
-export function label(w){return w.snow>.05&&w.snow>=w.rain?'Qar':w.rain>=7?'Güclü yağış':w.rain>.05?'Yağış':w.vis<1000?'Duman':w.cloud>.7?'Buludlu':w.cloud>.3?'Az buludlu':'Açıq'}
+export function label(w){return w.snow>.05&&w.snow>=w.rain?'Qar':w.storm||w.code>=95&&w.code<=99?'Tufan, ildırım':w.rain>=7?'Güclü yağış':w.rain>.05?'Yağış':w.vis<1000?'Duman':w.cloud>.7?'Buludlu':w.cloud>.3?'Az buludlu':'Açıq'}
 // Şüşəsilən: bir gediş-gəliş ph 0..1, angle 0 (yatıq) .. 1 (ən yuxarı)
 export class Wiper{
  constructor(){this.mode='auto';this.ph=1;this.T=1.25;this.since=99;this.gap=99;this.n=0;this.speed=0}

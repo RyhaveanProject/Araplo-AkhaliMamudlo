@@ -65,6 +65,7 @@ Bunlar oyundakı konkret modellərin öz yazıları deyil: eyni silindr sayına 
 | Prius, NPC maşınlar | G13-19-Car Steady 30 MPH | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |
 | Tesla Model S | mühərrik səsi yoxdur: uyğun real yazı tapılmayıb | |
 | yağış (salonda və çöldə eyni yazı: dam üstünə yağış) | RAINInt_Rain on a flat roof_CS_USC | https://archive.org/details/SSE_Library_RAIN |
+| göy gurultusu (ildırımdan sonra, məsafəyə görə gecikir) | G46-10-Thunderclap and Roll | https://archive.org/details/GOLD_TAPE_46_Thunderstorm_Rain |
 | külək; həm də sürətlə artan hava səsi | WIND_Jim Cook?s wind; bluster; prairie wind_CS_USC | https://archive.org/details/SSE_Library_WIND |
 | yaş yolda təkər (mühərrik süzülüb) | G13-36-Car in Rain | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |
 | quşlar (uzaq maşın süzülüb) | G13.1-25-Car in Distance with Birds | https://archive.org/details/GOLD_TAPE_13_13.1_Cars |

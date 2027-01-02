@@ -137,7 +137,7 @@ export class Vehicle{
   for(let i=0;i<4;i++){const o=W[i],sd=o.x<0?1:-1;o.steer=o.f?Math.atan(tw/(1+sd*tw*C.tr/2/C.wb)):0;
    const ly=C.rW-C.cgh+o.comp,ax=o.ax=R0*o.x+R1*ly+R2*o.z,ay=o.ay=R3*o.x+R4*ly+R5*o.z,az=o.az=R6*o.x+R7*ly+R8*o.z,wx=p[0]+ax,wy=p[1]+ay,wz=p[2]+az;
    const g=V.ground(wx,wz,wy),gh=g.h,br=g.br;V.surfaceAt(wx,wz,g,S);const gs=o.surf=S.s??g.s??0,e=.5;let gx,gz;
-   if(br||V.ground!==ground){gx=V.ground(wx-e,wz,wy).h-V.ground(wx+e,wz,wy).h;gz=V.ground(wx,wz-e,wy).h-V.ground(wx,wz+e,wy).h;if(gx>.9||gx<-.9)gx=0;if(gz>.9||gz<-.9)gz=0}else{gx=terrainH(wx-e,wz)-terrainH(wx+e,wz);gz=terrainH(wx,wz-e)-terrainH(wx,wz+e)}
+   if(br||g.lf||V.ground!==ground){gx=V.ground(wx-e,wz,wy).h-V.ground(wx+e,wz,wy).h;gz=V.ground(wx,wz-e,wy).h-V.ground(wx,wz+e,wy).h;if(gx>.9||gx<-.9)gx=0;if(gz>.9||gz<-.9)gz=0}else{gx=terrainH(wx-e,wz)-terrainH(wx+e,wz);gz=terrainH(wx,wz-e)-terrainH(wx,wz+e)}
    const gy=1/Math.sqrt(gx*gx+1+gz*gz);gx*=gy;gz*=gy;
    // təkər profilinin səthi örtməsi: 5 nöqtə
    const hl=hyp(fx,fz)||1,hx=fx/hl,hz=fz/hl;let rh=V.roughH(wx,wz,S)||0;rh=Math.max(rh,(V.roughH(wx+hx*.09,wz+hz*.09,S)||0)-.0125,(V.roughH(wx-hx*.09,wz-hz*.09,S)||0)-.0125,(V.roughH(wx+hx*.18,wz+hz*.18,S)||0)-.053,(V.roughH(wx-hx*.18,wz-hz*.18,S)||0)-.053);
