@@ -3,7 +3,7 @@
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
 const [,,SRC,OSM,OUT,MAPD]=process.argv,MAP=MAPD||path.join(path.dirname(fileURLToPath(import.meta.url)),'../assets/map'),J=f=>JSON.parse(fs.readFileSync(f,'utf8'));
 const meta=J(path.join(MAP,'meta.json')),src=J(SRC),osm=J(OSM),map=J(path.join(MAP,'map.json')),R=J(path.join(MAP,'roads.json')),S=100;
-const P=c=>[(c[0]-meta.lon0)*meta.kx,-(c[1]-meta.lat0)*meta.ky],WEST=P([44.8368,0])[0],X=meta.halfX,Z=meta.halfZ,inMap=(x,z)=>x>=WEST&&x<=X&&Math.abs(z)<=Z;
+const P=c=>[(c[0]-meta.lon0)*meta.kx,-(c[1]-meta.lat0)*meta.ky],WEST=meta.x0,X=meta.x1,NO=meta.z0,Z=meta.z1,inMap=(x,z)=>x>=WEST&&x<=X&&z>=NO&&z<=Z;
 const pip=(x,z,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>z)!==(r[j][1]>z)&&x<(r[j][0]-r[i][0])*(z-r[i][1])/(r[j][1]-r[i][1])+r[i][0])c=!c;return c};
 const geom=r=>{let A=0,x=0,z=0;const[u,v]=r[0];for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length],k=(a[0]-u)*(b[1]-v)-(b[0]-u)*(a[1]-v);A+=k;x+=(a[0]+b[0]-2*u)*k;z+=(a[1]+b[1]-2*v)*k}return{A:Math.abs(A/2),c:A?[u+x/3/A,v+z/3/A]:r[0],bb:[Math.min(...r.map(p=>p[0])),Math.min(...r.map(p=>p[1])),Math.max(...r.map(p=>p[0])),Math.max(...r.map(p=>p[1]))]}};
 // kəsişmə sahəsi: z üzrə 0.2 m zolaqlar, hər zolaqda dəqiq interval kəsişməsi
@@ -31,7 +31,7 @@ const nd=(G,x,z,r)=>{let m=99,e=null;for(const s of G.q([x-r,z-r,x+r,z+r])){cons
 const srcRoads=[...src.segments.filter(s=>s.st==='road').map(s=>({id:s.id,l:s.g.type==='LineString'?[s.g.coordinates]:s.g.coordinates,k:s.cls})),...osm.filter(e=>e.type==='way'&&e.tags.highway&&!/proposed|construction|abandoned|razed/.test(e.tags.highway)&&e.geometry).map(e=>({id:'way/'+e.id,l:[e.geometry.map(g=>Array.isArray(g)?g:[g.lon,g.lat])],k:e.tags.highway,o:1}))];
 const walk=(p,step,f)=>{for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(l/step));for(let k=0;k<n;k++){const t=(k+.5)/n;f(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,l/n)}}};
 // ---- sektorlar
-const i0=Math.floor(WEST/S),i1=Math.floor(X/S),j0=Math.floor(-Z/S),j1=Math.floor(Z/S),sec=new Map(),mkS=()=>({src:0,game:0,match:0,off:[],miss:[],extra:{},ovRoad:0,rs:0,rm:0,rdev:0,rdevM:0,rg:0,rx:0,poi:0,poiMiss:[],bad:[],tag:[]});for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)sec.set(i+'_'+j,mkS());const expect=sec.size,far={};
+const i0=Math.floor(WEST/S),i1=Math.floor(X/S),j0=Math.floor(NO/S),j1=Math.floor(Z/S),sec=new Map(),mkS=()=>({src:0,game:0,match:0,off:[],miss:[],extra:{},ovRoad:0,rs:0,rm:0,rdev:0,rdevM:0,rg:0,rx:0,poi:0,poiMiss:[],bad:[],tag:[]});for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)sec.set(i+'_'+j,mkS());const expect=sec.size,far={};
 const at=(x,z)=>{const k=Math.floor(x/S)+'_'+Math.floor(z/S);return sec.get(k)||(far[k]||=mkS())};
 for(const s of sb){const q=at(...s.c);q.src++;if(s.m){q.match++;q.off.push(s.d)}else q.miss.push([s.ds,Math.round(s.c[0]),Math.round(s.c[1]),Math.round(s.A),s.why])}
 for(const g of gb){const q=at(...g.c),b=g.b;q.game++;if(!g.m){q.extra[b.k+'/'+b.sr]=(q.extra[b.k+'/'+b.sr]||0)+1;if(b.sr!=='est')q.tag.push(['mənbəsiz bina est deyil',b.k,b.sr,...g.c.map(Math.round)])}if(b.sr==='est'&&!['est','approx'].includes(b.conf))q.tag.push(['est bina conf yoxdur',b.k,...g.c.map(Math.round)]);if(g.m&&g.m.ds!==b.sr&&b.sr!=='est')q.tag.push(['mənbə növü səhv',b.sr,g.m.ds,...g.c.map(Math.round)])}

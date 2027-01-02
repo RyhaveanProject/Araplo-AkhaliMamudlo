@@ -45,8 +45,9 @@ const pt=(t,id,{q,...o})=>{const[x,z]=node(id),g=road(x,z);objects.push({t,id,x:
 pt('memorial','n1531273893',{az:'İkinci Dünya müharibəsi abidəsi',sg:['1941 – 1945'],q:4});
 pt('fountain','n1179612692',{az:'İçməli su',q:1.2});
 pt('flagpole','n13127827801',{az:'Gürcüstan bayrağı',h:20,a:.6,q:1.5});
-// ---- meydançalar (w1342429914 hündürlük şəbəkəsindən kənardadır, qoyulmur)
-for(const[id,sp,c]of[['w815950723','','#7d8a5c'],['w1428814368','basketball','#6f9a63']]){const P=ring(id),x=P.reduce((a,p)=>a+p[0],0)/4,z=P.reduce((a,p)=>a+p[1],0)/4;objects.push({t:'pitch',id,x:r2(x),z:r2(z),p:P.flatMap(p=>p.map(r2)),occ:P.flatMap(p=>p.map(r1)),sp,c,conf:'approx',src:'OSM way polygon; markings and goals inferred, colour from Sentinel-2'})}
+school("w856943326",'-4137.5_1669','Aşağı Saralı məktəbi',{n:2,sg:["სკოლა"],src:'OSM way/856943326 building=school; name way/856943327; storeys and look inferred'});
+// ---- meydançalar
+for(const[id,sp,c]of[['w815950723','','#7d8a5c'],['w1428814368','basketball','#6f9a63'],['w1342429914','basketball','#818b6f']]){const P=ring(id),x=P.reduce((a,p)=>a+p[0],0)/4,z=P.reduce((a,p)=>a+p[1],0)/4;objects.push({t:'pitch',id,x:r2(x),z:r2(z),p:P.flatMap(p=>p.map(r2)),occ:P.flatMap(p=>p.map(r1)),sp,c,conf:'approx',src:'OSM way polygon; markings and goals inferred, colour from Sentinel-2'})}
 // ---- 2 saylı məktəbin həyət hasarı: real poliqon; binaya, yola yaxın hissə və giriş buraxılır
 {const S=[],g=road(...no2.reduce((a,p)=>[a[0]+p[0]/no2.length,a[1]+p[1]/no2.length],[0,0])),bs=[...B.values()].filter(b=>!drop.includes(b.key||Math.round(b.o[0]*2)/2+'_'+Math.round(b.o[1]*2)/2));let gate=null,gd=1e9;const seg=[];
  no2.forEach((a,i)=>{const b=no2[(i+1)%no2.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(l/5));for(let k=0;k<n;k++){const p=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],s=p(k/n),e=p((k+1)/n),c=p((k+.5)/n);let bad=road(...c)[0]<1||door.some(q=>[s,c,e].some(w=>sd(...w,...q)[0]<1.6));for(const q of bs){for(let j=0;j<q.p.length&&!bad;j+=2){const v=(j+2)%q.p.length;for(const w of[s,c,e])if(sd(...w,[q.p[j],q.p[j+1]],[q.p[v],q.p[v+1]])[0]<1)bad=true}}if(bad)continue;const d=road(...c)[0];if(d<gd){gd=d;gate=seg.length}seg.push([...s,...e])}});

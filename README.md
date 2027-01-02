@@ -22,16 +22,9 @@ Kompüterdə yoxlamaq: `python3 -m http.server` yazıb `http://localhost:8000` a
 - `node tools/fetch-osm.mjs`: eyni sərhəd üçün Overpass API-dən təzə məlumat çəkir. İstixanaları gətirmir: ondan sonra `tools/sentinel-features.py`, sonra `node tools/build-chunks.mjs` işlət (tam ardıcıllıq `CREDITS.md`-də).
 - Başqa ərazi üçün `meta.json`, `height.bin` və `ground*.jpg` də dəyişməlidir.
 
-## Evləri 1:1 etmək: Ev redaktoru
-Oyunda `V` düyməsi və ya Pauza → Ev redaktoru.
-1. Evə toxun. Mavi xətt seçilmiş divarı göstərir, başqa divar üçün həmin tərəfə toxun.
-2. Divar materialı, rəng, mərtəbə, dam forması və rəngi, eyvan, baca, hasar və darvazanı seç.
-3. "Şəkil qoy": öz çəkdiyin foto. Dörd nöqtəni divarın künclərinə çək, perspektiv özü düzəlir.
-4. "houses.json yüklə" və faylı repodakı `assets/map/houses.json` yerinə qoy. Bundan sonra hamı eyni evləri görür.
+## Ev redaktoru
 
-Foto çəkəndə: divarın qarşısında dur, bütün divar kadra düşsün, hava buludlu olsa daha yaxşıdır. Sayt açıq olduğu üçün insan üzü və maşın nömrəsi kadrda qalmasın. Google Street View şəkillərindən istifadə etmə, Google-un şərtləri bunu qadağan edir.
-
-Damların ilkin rəngi Sentinel-2 peyk şəklindən təxmini hesablanıb (piksel 10 m), dəqiq deyil.
+Pauza → Ev redaktoru. Addım-addım təlimat: `SEKIL-TELIMATI.md`. Dəyişikliklər brauzerdə saxlanır, `houses.json` kimi çıxarılıb `assets/map/houses.json` yerinə qoyulanda hamıya görünür (açıq repoya şəkilsiz variantı qoy).
 
 ## Hazır 3D maşın modeli qoymaq
 Maşın modelləri `assets/cars/<id>.glb` (oyunçu) və `<id>_low.glb` (trafik) fayllarıdır. Mənbə və müəlliflər `CREDITS.md`-dədir.

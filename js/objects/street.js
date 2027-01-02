@@ -6,7 +6,7 @@ import {L,lin,wireMat} from '../geo.js';
 const wireLV=wireMat(.02),wireHV=wireMat(.09),paintM=new THREE.MeshStandardMaterial({color:0xe9e7df,roughness:.7,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-24});
 const ZN=[.52,.53,.52],CON=[.72,.71,.68],RED=lin('#c0201c'),WH=[1.15,1.15,1.12],BRN=[.19,.1,.07];
 // xəritə şəbəkəsindən kənarda uzaq relyef görünür
-const gy=(x,z)=>{const H=M.map.height,C=M.CH,x0=Math.ceil(H.ox/C)*C,z0=Math.ceil(H.oz/C)*C;return x<x0||x>-x0||z<z0||z>-z0?outerH(x,z):terrainH(x,z)};
+const gy=(x,z)=>{const H=M.map.height,C=M.CH,x0=Math.ceil(H.ox/C)*C,z0=Math.ceil(H.oz/C)*C,x1=Math.floor((H.ox+(H.nx-1)*H.res)/C)*C,z1=Math.floor((H.oz+(H.nz-1)*H.res)/C)*C;return x<x0||x>x1||z<z0||z>z1?outerH(x,z):terrainH(x,z)};
 // W: [x,y,z,...] cüt nöqtələr, chunk-a nisbi
 const lines=(W,extra,m=wireHV)=>{if(!W.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(W,3));extra.push(new THREE.LineSegments(g,m))};
 const sagL=(W,a,b,sag,n)=>{let p=a;for(let i=1;i<=n;i++){const t=i/n,q=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-4*sag*t*(1-t),a[2]+(b[2]-a[2])*t];W.push(...p,...q);p=q}};

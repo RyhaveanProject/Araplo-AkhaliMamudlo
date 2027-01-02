@@ -1,27 +1,39 @@
 # Sentinel-2 yığınından: istixanalar, səhv/çatışmayan binalar, dam rəngi, ağac xəritəsi, yer şəkli -> assets/map
 # python game/tools/sentinel-features.py   (iş qovluğundan, sentinel-stack.py və geojson.py-dan sonra)
-import json,gzip,math,numpy as np,numba as nb
+import json,gzip,math,os,numpy as np,numba as nb
 from PIL import Image,ImageDraw
 from scipy.ndimage import gaussian_filter,shift,label,binary_opening,binary_closing,binary_dilation,find_objects
 from shapely.geometry import Polygon,LineString,box
 from shapely.strtree import STRtree
 D='game/assets/map/';m=json.load(open(D+'meta.json'));H=m['height'];R=2.5;ox,oz=H['ox'],H['oz'];rng=np.random.default_rng(7)
+# ---------- genişlənmə rejimi: data/old/ (əvvəlki area.geojson, trees.bin, meta.json, f2.npz) varsa köhnə sahə olduğu kimi qalır,
+# yalnız yeni zolaq hesablanır. Yeni zolaqda peyk əlaməti ilə bina/istixana YARADILMIR (sentinel-gh/roof yoxdur), yalnız mənbə konturları.
+OLD='data/old/' if os.path.exists('data/old/meta.json') else None
+if OLD: m0=json.load(open(OLD+'meta.json'));H0=m0['height'];I0,J0=round((H0['oz']-oz)/R),round((H0['ox']-ox)/R);oldin=lambda x,z:-3233.5<x<m0['halfX'] and abs(z)<m0['halfZ']
 # ---------- xüsusiyyətlər (buludsuz kadrların medianı + Richardson-Lucy kəskinləşdirmə)
 def feats():
-    S=lambda b:np.asarray(np.load(f'data/stack/{b}.npy',mmap_mode='r'),np.float32)
-    dt=json.load(open('data/stack/dates.json'));mo=np.array([int(d[4:6]) for d in dt]);B,G,Rr,N=map(S,('B02','B03','B04','B08'))
-    nd=(N-Rr)/(N+Rr+1);sm=(mo>=4)&(mo<=10);sp=np.isin(np.array(dt),['20260517','20260520','20260604'])
-    o=dict(nlo=np.percentile(nd[sm],25,axis=0),nmed=np.median(nd[sm],0))
+    dt=json.load(open('data/stack/dates.json'));mo=np.array([int(d[4:6]) for d in dt]);MM=[np.load(f'data/stack/{b}.npy',mmap_mode='r') for b in('B02','B03','B04','B08')];sm=(mo>=4)&(mo<=10);sp=np.isin(np.array(dt),['20260517','20260520','20260604'])
+    parts=[]   # yaddaş üçün 200 sətirlik hissələrlə
+    for y in range(0,MM[0].shape[1],200):
+        A=[np.asarray(q[:,y:y+200],np.float32) for q in MM];nd=((A[3]-A[2])/(A[3]+A[2]+1))[sm];q=dict(nlo=np.percentile(nd,25,axis=0),nmed=np.median(nd,0))
+        for n,a in zip('bgrn',A): q.update({n:np.median(a[sm],0),n+'w':np.median(a[~sm],0),n+'m':np.median(a[sp],0)})
+        parts.append(q)
+    q={k:np.concatenate([a[k] for a in parts]) for k in parts[0]};o=dict(nlo=q['nlo'],nmed=q['nmed'])
     def sharp(a,s=1.9,it=12):
         a=np.clip(a,1,None);x=a.copy()
         for _ in range(it): x=np.clip(x*gaussian_filter(a/np.maximum(gaussian_filter(x,s),1),s),1,None)
         return x
-    for n,A in zip('bgrn',(B,G,Rr,N)):
-        o[n]=sharp(np.median(A[sm],0));o[n+'w']=np.median(A[~sm],0)
-        if n!='n': o[n+'m']=sharp(np.median(A[sp],0),1.7,8)
+    for n in 'bgrn':
+        o[n]=sharp(q[n]);o[n+'w']=q[n+'w']
+        if n!='n': o[n+'m']=sharp(q[n+'m'],1.7,8)
     return {k:shift(v,(3.1/R,1.2/R),order=1,mode='nearest').astype(np.float32) for k,v in o.items()}  # kadrların orta yerinə qaytar
 try: f=dict(np.load('data/stack/f2.npz'))
-except FileNotFoundError: f=feats();np.savez('data/stack/f2.npz',**f)
+except FileNotFoundError:
+    f=feats()
+    if OLD:   # köhnə sahə dəyişmir; kənarında 40 m hamar keçid
+        f0=np.load(OLD+'f2.npz');hh,ww=f0['r'].shape;a=np.zeros((hh,ww),np.float32);a[24:-24,24:-24]=1;a=np.clip(gaussian_filter(a,5)*2-1,0,1);d=(slice(I0,I0+hh),slice(J0,J0+ww))
+        for k in f: print(k,'köhnə/yeni fərq medianı',round(float(np.median(abs(f[k][d]-f0[k])[40:-40,40:-40])),4),'qiymət',round(float(np.median(f0[k])),4));f[k][d]=f[k][d]*(1-a)+f0[k]*a
+    np.savez('data/stack/f2.npz',**f)
 r,g,b,n=[f[k] for k in 'rgbn'];rw,gw,bw=[f[k] for k in('rw','gw','bw')];h,w=r.shape
 c=lambda v,a,z:np.clip((v-a)/(z-a),0,1)
 nd=(n-r)/(n+r);rb=(r-b)/(r+b);rbw=(rw-bw)/(rw+bw);br=(r+g+b)/3;brw=(rw+gw+bw)/3
@@ -40,10 +52,16 @@ def obb(p):
     return la,lb,math.atan2(a[1],a[0])
 gj=json.load(open(D+'area.geojson'));F=[q for q in gj['features'] if  q['properties'].get('source') not in('sentinel-gh','sentinel-roof')]
 W=dict(trunk=9.5,primary=7.6,secondary=7.2,tertiary=6.4,unclassified=5.4,residential=4.8,living_street=4.6,service=4,track=3.2,path=1.6)
-BL=[q for q in F if 'building' in q['properties']];PG=[Polygon(px(q['geometry']['coordinates'][0])) for q in BL];keep=[];st=dict(ghost=0,gh=0)
+BL=[q for q in F if 'building' in q['properties']];PG=[Polygon(px(q['geometry']['coordinates'][0])) for q in BL];keep=[];st=dict(ghost=0,gh=0,old=0,new=0)
+K=lambda q:json.dumps(q['geometry']['coordinates']);old={K(q):q for q in json.load(open(OLD+'area.geojson'))['features'] if 'building' in q['properties']} if OLD else {}
 ghp=[];bld=[]
 for q,p in zip(BL,PG):
     if not p.is_valid: p=p.buffer(0)
+    if OLD and (K(q) in old or oldin(p.centroid.x,p.centroid.y)):
+        if K(q) in old: q['properties']=old[K(q)]['properties'];bld.append(p);st['old']+=1
+        else: q['properties']['ghost']=1
+        continue
+    st['new']+=1
     pr=q['properties'];pr.pop('roofrgb',None);X,Z=inner(p);v={k:float(np.median(at(a,X,Z))) for k,a in dict(P=P,nd=nd,nmed=f['nmed'],nlo=f['nlo'],r=r,g=g,b=b).items()};la,lb,th=obb(p);A=p.area
     if pr.get('source','').startswith('Micro'):
         if A>250 and v['nmed']>.55 and v['P']<.2: st['ghost']+=1;q['properties']['ghost']=1 if A>1500 else 0;F.append(dict(type='Feature',properties=dict(landuse='vines'),geometry=q['geometry'])) if A<=1500 else 0;q['properties']['ghost']=1;continue
@@ -53,6 +71,7 @@ for q,p in zip(BL,PG):
     if A>=28: pr['roofrgb']='#%02x%02x%02x'%tuple(int(np.clip(v[k]/3600,0,1)**(1/1.9)*255) for k in 'rgb')
     keep.append(q)
 F=[q for q in F if not('building' in q['properties'] and q['properties'].pop('ghost',0))]
+if OLD: F+=[q for q in old.values() if q['properties'].get('source','').startswith('sentinel')]
 # ---------- tutulu sahə (1 m)
 ow,oh=int(w*R),int(h*R);im=Image.new('L',(ow,oh),0);d=ImageDraw.Draw(im);I=lambda q:[(x-ox,z-oz) for x,z in q]
 pol=lambda gg,v:[d.polygon(I(s.exterior.coords),fill=v) for s in getattr(gg,'geoms',[gg]) if s.area>0]
@@ -69,7 +88,7 @@ far=np.array(Image.fromarray(occ).resize((w,h),Image.BOX))  # 0..1
 near=binary_dilation(np.array(Image.fromarray(occ*255).resize((w,h),Image.BOX))>90,iterations=1)
 red=(r-g)/(r+g);vill=gaussian_filter((np.array(Image.fromarray(occ*255).resize((w,h),Image.BOX))>90).astype(np.float32),16)>.08
 roof=(nd<.14)&(f['nmed']<.16)&((br>2000)|((red>.2)&(r>1500)))&~near&vill;roof=binary_opening(roof,iterations=1);lb_,k=label(roof);new=[]
-for i,sl in enumerate(find_objects(lb_),1):
+for i,sl in enumerate([] if OLD else find_objects(lb_),1):
     zz,xx=np.nonzero(lb_[sl]==i);zz=zz+sl[0].start;xx=xx+sl[1].start;A=len(zz)*R*R
     if not 45<=A<=1500: continue
     from shapely.geometry import MultiPoint
@@ -137,9 +156,9 @@ def pack(P,occ,C2,S2,ox,oz,R,MN,seeds):
                     X,Z,LL=bb;fill(occ,X,Z,ct,s,LL,Wd,ox,oz);out.append((X,Z,th,LL,Wd,0.))
     return out
 if __name__=='__main__':
-    xx_=ox+np.arange(w)*R;lim=((xx_>-3236)&(xx_<m['halfX']-4))[None]&(np.abs(oz+np.arange(h)*R)<m['halfZ']-4)[:,None]
+    xx_=ox+np.arange(w)*R;lim=((xx_>m['x0']+4)&(xx_<m['x1']-4))[None]&((oz+np.arange(h)*R>m['z0']+4)&(oz+np.arange(h)*R<m['z1']-4))[:,None]
     i,j=np.nonzero((P>.7)&lim);seeds=np.stack([ox+(j+.5)*R,oz+(i+.5)*R],-1);print('toxum',len(seeds),flush=True)
-    O=pack(P,occ.copy(),C2,S2,ox,oz,R,MN,seeds.astype(np.float64));st['istixana']=len(O);st['istixana m2']=round(sum(o[3]*o[4] for o in O));st['plyonka m2']=round(float((P*lim).sum()*R*R))
+    O=[] if OLD else pack(P,occ.copy(),C2,S2,ox,oz,R,MN,seeds.astype(np.float64));st['istixana']=len(O);st['istixana m2']=round(sum(o[3]*o[4] for o in O));st['plyonka m2']=round(float((P*lim).sum()*R*R))
     for x,z,t,L,Wd,_ in O:
         ct,s=math.cos(t),math.sin(t);q=[(x+ct*u*L/2-s*v*Wd/2,z+s*u*L/2+ct*v*Wd/2) for u,v in((-1,-1),(1,-1),(1,1),(-1,1),(-1,-1))]
         F.append(dict(type='Feature',properties=dict(building='yes',**{'class':'greenhouse'},source='sentinel-gh',roofrgb='#%02x%02x%02x'%tuple(int(np.clip(float(at(a,np.array([x]),np.array([z]))[0])/3000,0,1)**(1/1.9)*255) for a in(r,g,b))),geometry=dict(type='Polygon',coordinates=[[[round(a,6),round(e,6)] for a,e in ll(q)]])))
@@ -149,7 +168,9 @@ if __name__=='__main__':
     big=binary_opening((f['nlo']>.45)&(n>3600),iterations=5);T=c(f['nlo'],.44,.66)*c(r,720,420)*np.where(gaussian_filter(big.astype(np.float32),1.5)>.35,0,1)
     gp=c(f['nmed'],.3,.6)
     nx,nz=(H['nx']-1)*2+1,(H['nz']-1)*2+1;rs=lambda a:np.asarray(Image.fromarray(a.astype(np.float32)).resize((nx,nz),Image.BOX))
-    open(D+'trees.bin','wb').write(gzip.compress((np.stack([rs(T),rs(gp)])*7.99).astype(np.uint8).tobytes(),9,mtime=0))
+    TB=(np.stack([rs(T),rs(gp)])*7.99).astype(np.uint8)
+    if OLD: th_,tw_=(H0['nz']-1)*2+1,(H0['nx']-1)*2+1;TB[:,I0//2:I0//2+th_,J0//2:J0//2+tw_]=np.frombuffer(gzip.decompress(open(OLD+'trees.bin','rb').read()),np.uint8).reshape(2,th_,tw_)
+    open(D+'trees.bin','wb').write(gzip.compress(TB.tobytes(),9,mtime=0))
     Image.fromarray((T*255).astype(np.uint8)).save('data/img/T.png')
     # ---------- yer şəkli: may 2026; dam/plyonka/yol altı ən yaxın AÇIQ torpaqla doldurulur
     im=Image.new('L',(w,h),0);d=ImageDraw.Draw(im);I=lambda q:[((x-ox)/R,(z-oz)/R) for x,z in q]
@@ -163,7 +184,7 @@ if __name__=='__main__':
     # istixanalar arasında: tapdanmış torpaq
     dens=gaussian_filter(M.astype(np.float32),7)[...,None];earth=np.array([1290,1130,870.]);fillc=fillc*(1-.55*c(dens,.25,.7))+earth*.55*c(dens,.25,.7)
     tone=lambda v:(np.clip(v/3200,0,1)**(1/1.9)*255).astype(np.uint8)
-    out=Image.fromarray(tone(col*(1-a)+fillc*a));out.resize((2048,round(2048*h/w)),Image.LANCZOS).save(D+'ground.jpg',quality=80)
-    Image.fromarray(tone(np.stack([r,g,b],-1)*.5+col*.5)).resize((1340,920),Image.BOX).save(D+'ground_far.jpg',quality=82)
+    out=Image.fromarray(tone(col*(1-a)+fillc*a));gw=round(2048*w/2680);out.resize((gw,round(gw*h/w)),Image.LANCZOS).save(D+'ground.jpg',quality=80)
+    Image.fromarray(tone(np.stack([r,g,b],-1)*.5+col*.5)).resize((w//2,h//2),Image.BOX).save(D+'ground_far.jpg',quality=82)
     Image.fromarray(tone(np.stack([f[k] for k in('r','g','b')],-1))).save('data/img/sharp.png')
     print(st)

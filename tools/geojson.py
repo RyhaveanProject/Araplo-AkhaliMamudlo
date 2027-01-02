@@ -14,17 +14,14 @@ def add(q,props):
         else: F.append(dict(type='Feature',properties=p,geometry=g))
 from shapely.geometry import shape,mapping,box as Bx
 from shapely.ops import substring
-W,S,E,N=44.839,41.341,44.912,41.377
-WX=44.8368
+S,W,N,E=json.load(open('game/assets/map/meta.json'))['bbox']
 box=f"st_makeenvelope({W},{S},{E},{N})"
-boxw=f"st_makeenvelope({WX},{S},{E},{N})"
 add(f"""select st_asgeojson(geometry),class,names.primary,
  case when road_surface is not null then to_json(road_surface) end,
  list_filter(road_flags,lambda f: list_contains(f.values,'is_bridge'))[1],
  case when len(list_filter(access_restrictions,lambda a: a.access_type='denied' and a."when".heading='backward'))>0 then 'yes' end
- from 'data/segment.parquet' where subtype='road' and st_intersects(geometry,{boxw})""",['highway','name','surface','bridge','oneway'])
-# qərbdə 180 m əlavə zolaq: magistralın dəmir yolunu keçən hissəsi orada birləşir, onsuz Şüləverin yarısı qrafdan qopur
-R=F[:];F.clear();clip=Bx(WX,S,E,N)
+ from 'data/segment.parquet' where subtype='road' and st_intersects(geometry,{box})""",['highway','name','surface','bridge','oneway'])
+R=F[:];F.clear();clip=Bx(W,S,E,N)
 def put(line,p):
     g=line.intersection(clip)
     for l in getattr(g,'geoms',[g]):
@@ -40,12 +37,12 @@ for f in R:
             if inn(r['between']): q['surface']=r['value']
         if b and inn(b.get('between')): q['bridge']='yes'
         put(l if len(cut)==2 else substring(l,a,z,True),q)
-add(f"select st_asgeojson(st_intersection(geometry,{boxw})),'rail' from 'data/segment.parquet' where subtype='rail' and st_intersects(geometry,{boxw})",['railway'])
-add(f"select st_asgeojson(geometry),'yes',class,num_floors,names.primary,sources[1].dataset from 'data/building.parquet' where st_within(st_centroid(geometry),{boxw})",['building','class','levels','name','source'])
+add(f"select st_asgeojson(st_intersection(geometry,{box})),'rail' from 'data/segment.parquet' where subtype='rail' and st_intersects(geometry,{box})",['railway'])
+add(f"select st_asgeojson(geometry),'yes',class,num_floors,names.primary,sources[1].dataset from 'data/building.parquet' where st_within(st_centroid(geometry),{box})",['building','class','levels','name','source'])
 add(f"select st_asgeojson(st_intersection(geometry,{box})),class from 'data/land_use.parquet' where st_intersects(geometry,{box}) and st_geometrytype(geometry) in('POLYGON','MULTIPOLYGON')",['landuse'])
 add(f"select st_asgeojson(st_intersection(geometry,{box})),class,names.primary from 'data/water.parquet' where st_intersects(geometry,{box})",['water','name'])
 add(f"select st_asgeojson(st_intersection(geometry,{box})),class from 'data/infrastructure.parquet' where class in('power_line','power_tower','communication_tower','platform','substation') and st_intersects(geometry,{box})",['infra'])
-add("select st_asgeojson(geometry),class,names.primary,names.common['en'],names.common['az'] from 'data/division.parquet' where subtype='locality'",['place','name','name:en','name:az'])
+add("select st_asgeojson(geometry),class,names.primary,names.common['en'],names.common['az'] from 'data/division.parquet' where subtype='locality' and st_intersects(geometry,st_makeenvelope(44.82,41.34,44.913,41.384))",['place','name','name:en','name:az'])
 json.dump(dict(type='FeatureCollection',attribution='© OpenStreetMap contributors (ODbL); Microsoft ML Buildings (ODbL) via Overture Maps 2026-12-16',bbox=[W,S,E,N],features=F),open('game/assets/map/area.geojson','w'),separators=(',',':'),ensure_ascii=False)
 from collections import Counter
 print(len(F),Counter((next(iter(f['properties'])),f['geometry']['type']) for f in F))

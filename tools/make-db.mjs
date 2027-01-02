@@ -1,0 +1,13 @@
+// Obyekt bazası: hər bina və obyekt üçün mənbə, yoxlama statusu, əminlik. Çıxış: assets/map/db/objects.json (sütunlu JSON) və objects.csv
+//   node tools/make-db.mjs [osm_dates.json]
+import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
+const R=path.join(path.dirname(fileURLToPath(import.meta.url)),'..'),M=path.join(R,'assets/map'),meta=JSON.parse(fs.readFileSync(path.join(M,'meta.json'))),map=JSON.parse(fs.readFileSync(path.join(M,'map.json')));
+const SRC={osm:'OpenStreetMap',ms:'Microsoft ML Buildings (Overture 2026-12-16)',est:'Sentinel-2 təxmini'},places=map.places;
+const ll=(x,z)=>[+(meta.lat0-z/meta.ky).toFixed(6),+(meta.lon0+x/meta.kx).toFixed(6)],near=(x,z)=>places.reduce((a,p)=>{const d=Math.hypot(p.x-x,p.z-z);return d<a[0]?[d,p.az]:a},[1e9,''])[1];
+const cols=['id','növ','ad','kənd','lat','lon','en_m','uzunluq_m','hündürlük_m','mərtəbə','footprint_source','facade_source','imagery_date','verification_status','confidence','model'],rows=[];
+for(const f of fs.readdirSync(path.join(M,'chunks')).sort()){const d=JSON.parse(fs.readFileSync(path.join(M,'chunks',f)));
+ for(const b of d.b){const[x,z,l,w]=b.o,[la,lo]=ll(x,z),est=b.sr==='est';rows.push([b.key||Math.round(x*2)/2+'_'+Math.round(z*2)/2,b.k,b.name||null,near(x,z),la,lo,+Math.min(l,w).toFixed(1),+Math.max(l,w).toFixed(1),b.h??null,b.n??null,SRC[b.sr]||b.sr,null,est?'2026 (Sentinel-2, 10 m)':null,est?'UNKNOWN':'PARTIAL',est?'est':'footprint','js/objects/'+({mosque:'worship',church:'worship',special:'public'}[b.k]||'house')+'.js'])}
+ for(const o of d.o||[]){if(['drops'].includes(o.t))continue;const[la,lo]=ll(o.x,o.z);rows.push([o.id||o.t+'@'+Math.round(o.x)+'_'+Math.round(o.z),o.t,o.name||null,near(o.x,o.z),la,lo,null,null,null,null,o.src||null,null,null,o.conf==='est'?'UNKNOWN':'PARTIAL',o.conf||null,'js/objects/index.js:'+o.t])}}
+fs.mkdirSync(path.join(M,'db'),{recursive:true});fs.writeFileSync(path.join(M,'db/objects.csv'),'\ufeff'+[cols,...rows].map(r=>r.map(v=>v===null||v===undefined?'':/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\n'));
+const sum={};for(const r of rows){const k=r[3];(sum[k]||={})[r[13]]=(sum[k][r[13]]||0)+1}
+fs.writeFileSync(path.join(M,'db/summary.json'),JSON.stringify({rule:'VERIFIED: real şəkil və ya sakinin təsdiqi; PARTIAL: yeri/konturu real mənbədədir, görünüşü yox; UNKNOWN: mövcudluğu təxmindir. VERIFIED oyundakı ev redaktorundan gəlir (houses.json).',total:rows.length,villages:sum},null,1));console.log(rows.length,JSON.stringify(sum),(fs.statSync(path.join(M,'db/objects.csv')).size/1e6).toFixed(2)+' MB')

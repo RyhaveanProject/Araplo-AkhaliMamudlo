@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 import {terrainH,outerH,hash,M} from '../map.js';
 import {TAU,L,lin,tint} from '../geo.js';
-const X0=()=>Math.ceil(M.map.height.ox/M.CH)*M.CH,Z0=()=>Math.ceil(M.map.height.oz/M.CH)*M.CH;
+const drawn=(x,z)=>{const H=M.map.height,C=M.CH;return x>=Math.ceil(H.ox/C)*C&&x<=Math.floor((H.ox+(H.nx-1)*H.res)/C)*C&&z>=Math.ceil(H.oz/C)*C&&z<=Math.floor((H.oz+(H.nz-1)*H.res)/C)*C};
 // çəkilən chunk-lardan kənarda uzaq relyefin 300 m-lik üçbucaqları
 const far=(x,z)=>{const O=M.map.outer,R=O.res,u=(x-O.o)/R,v=(z-O.o)/R,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,h=(p,q)=>outerH(O.o+p*R,O.o+q*R),h1=h(i+1,j),h2=h(i,j+1);if(a+b<1){const h0=h(i,j);return h0+(h1-h0)*a+(h2-h0)*b}const h3=h(i+1,j+1);return h3+(h2-h3)*(1-a)+(h1-h3)*(1-b)};
-const gy=(x,z)=>{const a=X0(),b=Z0();return x<a||x>-a||z<b||z>-b?far(x,z):terrainH(x,z)};
+const gy=(x,z)=>drawn(x,z)?terrainH(x,z):far(x,z);
 // üz n istiqamətinə baxsın deyə sıranı özü seçən dördbucaq/üçbucaq
 const dot=(a,b,c,n)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],w=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];return(u[1]*w[2]-u[2]*w[1])*n[0]+(u[2]*w[0]-u[0]*w[2])*n[1]+(u[0]*w[1]-u[1]*w[0])*n[2]};
 const quad=(G,n,a,b,c,d,l,col,u0=0,v0=0,u1=1,v1=1)=>dot(a,b,c,n)>=0?G.quad(a,b,c,d,l,col,u0,v0,u1,v1):G.quad(b,a,d,c,l,col,u1,v0,u0,v1);
@@ -63,6 +63,7 @@ function church(G,o,cx,cz,segs){const ST=ASH(),[by,fl]=base(o.p),H=4.9,top=fl+H,
  door(G,n,(u,y,q)=>F(u,-q,y),0,fl,1.5,2.5,1,[.92,.86,.72]);const sp=F(0,-.8,by);G.box(sp[0],by,sp[2],ux,uz,1.5,fl-by-.02,.8,L.stone,[.7,.66,.58],.33)}
 // ---------- işıqlı yaşıl xaç (OSM: luminous, light:colour=green). Hündürlük təxminidir
 let CM;function cross(G,o,cx,cz,segs,extra){const x=o.X??o.x,z=o.Z??o.z,y=gy(x,z);G.box(x-cx,y-1.5,z-cz,1,0,1.1,2,1.1,L.concrete,[.75,.73,.68],.33);
+ if(o.lt===0){const c=tint('#b9b7ae',L.metal);G.box(x-cx,y+.5,z-cz,1,0,.18,7,.18,L.metal,c,.33);G.box(x-cx,y+5.4,z-cz,0,1,1.7,.36,.18,L.metal,c,.33);return}   // işıqlı olması mənbədə yoxdur
  if(!CM){CM=new THREE.MeshStandardMaterial({color:0x9fc4a6,emissive:0x0fc545,emissiveIntensity:.2,roughness:.6});CM.userData.shared=1}
  const b=(w,h,d,Y)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x-cx,Y,z-cz);return g},a=b(.36,7,.36,y+4),c=b(.36,.36,3.4,y+5.6),g=new THREE.BufferGeometry();
  for(const k of['position','normal','uv'])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array([...a.attributes[k].array,...c.attributes[k].array]),a.attributes[k].itemSize));g.setIndex([...a.index.array,...[...c.index.array].map(i=>i+24)]);a.dispose();c.dispose();

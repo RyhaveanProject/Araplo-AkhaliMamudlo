@@ -20,7 +20,7 @@ try: f2=np.load(D+'f2.npz');F2=[f2[k] for k in 'rgb']
 except FileNotFoundError: F2=None
 for g,i,ds in q.execute("select st_asgeojson(geometry),id,sources[1].dataset from '"+W+"/data/building.parquet' order by id").fetchall():
     p=Polygon([T(c) for c in json.loads(g)['coordinates'][0]]).buffer(0);c=p.centroid
-    if not(-3233.5<c.x<M['halfX'] and abs(c.y)<M['halfZ']) or sum(p.intersection(BP[k]).area for k in tr.query(p))>=.5*p.area: continue
+    if not(M['x0']<c.x<M['x1'] and M['z0']<c.y<M['z1']) or sum(p.intersection(BP[k]).area for k in tr.query(p))>=.5*p.area: continue
     a=p.buffer(-2);nd,br,rb,_=ser(a if a.area>20 else p);ring=p.buffer(14).difference(p.buffer(4))
     for k in tr.query(p.buffer(18)):
         if BP[k].intersection(p).area<.5*p.area: ring=ring.difference(BP[k].buffer(3))

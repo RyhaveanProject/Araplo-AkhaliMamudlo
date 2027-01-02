@@ -5,7 +5,8 @@ const DIR=path.join(path.dirname(fileURLToPath(import.meta.url)),'../assets/map'
 const gj=JSON.parse(fs.readFileSync(path.join(DIR,'area.geojson'),'utf8'));
 const meta=JSON.parse(fs.readFileSync(path.join(DIR,'meta.json'),'utf8'));
 const START=[41.3570260,44.8537106], END=[41.3602268,44.8989847];
-const CH=250;
+const ALIAS={'-3227.5_-1993':'-3229_-1993'};   // xəritə genişlənəndə yanında yol peyda olan bina: saxlanmış düzəlişlər üçün köhnə açar
+const CH=250,SEVEN=new Set(['Metsamula','Dashtapa','Shulavery','Akhali Mamudlo','Enikendi','Araplo','Seidkhojalo']);   // oyunun yeddi kəndi (siyahı/teleport); qalan adlar yalnız lövhə üçündür
 const px=lon=>(lon-meta.lon0)*meta.kx, pz=lat=>-(lat-meta.lat0)*meta.ky;
 const P=c=>[px(c[0]),pz(c[1])];
 let seed=12345; const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
@@ -118,7 +119,7 @@ const roofOf=(hx,k)=>{const q=hs(k,1);if(!hx)return q<.5?[2,'#8e8d88']:[0,['#a7a
  if(l>190)return[0,toHex([l*.97,l*.97,l*.91].map(v=>Math.min(222,v)))];
  return q<.6?[2,toHex([l*.95,l*.94,l*.88])]:[0,toHex([l*.95,l*.95,l*.91])]};                                                     // şifer / köhnə sink
 const inLand=(x,z,k)=>land.some(l=>l.k===k&&inPoly(x,z,l.r));
-for(const q of B){const{b,o,A}=q,el=o.l/o.w,cls=b.p.class||'',fill=A/o.A,k=q.key=Math.round(r1(o.x)*2)/2+'_'+Math.round(r1(o.z)*2)/2;
+for(const q of B){const{b,o,A}=q,el=o.l/o.w,cls=b.p.class||'',fill=A/o.A,k0=Math.round(r1(o.x)*2)/2+'_'+Math.round(r1(o.z)*2)/2,k=q.key=ALIAS[k0]||k0;if(k!==k0)q.ov={...q.ov,key:k};
  q.kind=b.gh?'gh':cls==='church'?'church':cls==='train_station'||cls==='retail'||cls==='school'?'house':A>420||el>3.4&&A>70||A>230&&el>2.4?'hall':A<30?'shed':'house';if(q.kind==='hall'&&b.p.source==='OpenStreetMap'&&inLand(q.cx,q.cz,'residential')&&o.w>9)q.kind='house'}
 // həyətdəki kiçik tikili: 18 m-də daha böyük ev varsa, o yardımçı binadır
 for(const q of B)if(q.kind==='house'&&q.A<62)for(const u of BH.near(q.cx,q.cz,24))if(u.kind==='house'&&u.A>q.A*1.45&&u.A>60&&Math.hypot(u.cx-q.cx,u.cz-q.cz)<22){q.kind='shed';break}
@@ -157,9 +158,11 @@ if(places.length)for(const e of edges)if(['trunk','primary','tertiary','unclassi
 for(const q of B)if(q.rec){q.rec.sr=q.b.p.source==='OpenStreetMap'?'osm':/^sentinel/.test(q.b.p.source||'')?'est':'ms';if(q.rec.sr==='est')q.rec.conf='est';else if(q.b.gh)q.rec.conf='approx';if(q.ov)Object.assign(q.rec,q.ov)}
 for(const f of feats)for(const o of f.objects||[]){const c=chunk(o.x,o.z);(c.o||=[]).push(o)}
 Object.assign(ctx,{yards:new Map(),YH:new Hash(12),TH:new Hash(8)});hook('late');
+// təxmini hasar heç bir binanı və elektrik dayağını kəsmir
+{let n=0;const TW=feats.flatMap(f=>(f.objects||[]).filter(o=>o.t==='hvtower'));for(const c of chunks.values())for(const y of c.f){const p=[];for(let i=0;i<y.p.length;i+=5){const a=[y.p[i],y.p[i+1]],b=[y.p[i+2],y.p[i+3]],g=y.p[i+4],mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(!g&&([...BH.near(mx,mz,12)].some(q=>q.rec&&pSeg(q.r,a,b)<.06)||TW.some(t=>segDist(t.x,t.z,a,b)<4.2))){n++;continue}p.push(...y.p.slice(i,i+5))}y.p=p}console.log('hasar: binada/dayaqda silinən hissə',n)}
 // ---------- output
 const snap=(la,lo)=>{const x=px(lo),z=pz(la);let b=null;edges.forEach((e,ei)=>{if(find(e.a)!==find(main)||e.h==='path')return;for(let i=1;i<e.p.length;i++){const d=segDist(x,z,e.p[i-1],e.p[i]);if(!b||d<b.d)b={d,e:ei,i}}});const e=edges[b.e],A=e.p[b.i-1],C=e.p[b.i],dx=C[0]-A[0],dz=C[1]-A[1],l2=dx*dx+dz*dz;const t=Math.max(0,Math.min(1,((x-A[0])*dx+(z-A[1])*dz)/l2));return{lat:la,lon:lo,x:r2(A[0]+dx*t),z:r2(A[1]+dz*t),dir:r2(Math.atan2(dz,dx)),off:r1(b.d),edge:b.e}};
-fs.writeFileSync(path.join(DIR,'roads.json'),JSON.stringify({cls:CLS,nodes:nodes.map(n=>[r2(n[0]),r2(n[1])]),edges:edges.map(e=>({a:e.a,b:e.b,c:CLS.indexOf(e.h),w:e.w,s:e.s,...(e.q?{q:1}:{}),o:e.o,br:e.br,...(e.x||{}),m:find(e.a)===find(main)&&e.h!=='path'?1:0,p:e.p.flatMap(q=>[r2(q[0]),r2(q[1])])})),rails:rails.map(l=>l.flatMap(q=>[r2(q[0]),r2(q[1])]))}));
+fs.writeFileSync(path.join(DIR,'roads.json'),JSON.stringify({wconf:'approx',cls:CLS,nodes:nodes.map(n=>[r2(n[0]),r2(n[1])]),edges:edges.map(e=>({a:e.a,b:e.b,c:CLS.indexOf(e.h),w:e.w,s:e.s,...(e.q?{q:1}:{}),o:e.o,br:e.br,...(e.x||{}),m:find(e.a)===find(main)&&e.h!=='path'?1:0,p:e.p.flatMap(q=>[r2(q[0]),r2(q[1])])})),rails:rails.map(l=>l.flatMap(q=>[r2(q[0]),r2(q[1])]))}));
 const cdir=path.join(DIR,'chunks');fs.rmSync(cdir,{recursive:true,force:true});fs.mkdirSync(cdir);let bytes=0;
 for(const[k,c]of chunks){const s=JSON.stringify(c);bytes+=s.length;fs.writeFileSync(path.join(cdir,k+'.json'),s)}
 // dəmir yolu keçidləri: yol x ray kəsişməsi [x,z,yol bucağı,ray bucağı,yol eni,örtük]
@@ -170,7 +173,7 @@ const KZ={hairdresser:'Bərbər',butcher:'Ət mağazası',fast_food:'Yeməkxana'
 // 0 kontur mənbədədir, 1 obyekt realdır, təyinatı/yeri təxminidir, 2 varlığı təxminidir: [x,z,uzun,en,bucaq*100,...]
 const ovw=[[],[],[]];for(const c of chunks.values())for(const b of c.b)ovw[b.sr==='est'&&!b.name?2:b.conf==='approx'||b.sr==='est'?1:0].push(Math.round(b.o[0]),Math.round(b.o[1]),Math.round(b.o[2]),Math.round(b.o[3]),Math.round(b.o[4]*100));
 fs.writeFileSync(path.join(DIR,'overview.json'),JSON.stringify(ovw));
-const out={...meta,railEl:ctx.out.railEl,xr,poi,chunk:CH,start:snap(...START),end:snap(...END),places:places.map(p=>({x:r1(p.p[0]),z:r1(p.p[1]),ka:p.ka,en:p.en,az:p.az})),chunks:[...chunks.keys()],water:wat,streams:wline.filter(w=>w.k!=='river').map(w=>w.l.flatMap(q=>[r1(q[0]),r1(q[1])])),infra:{tow:[],com:[]},land:land.map(l=>({k:l.k,p:l.r.flatMap(q=>[Math.round(q[0]),Math.round(q[1])])})),attribution:gj.attribution||'© OpenStreetMap contributors (ODbL)'};
+const out={...meta,railEl:ctx.out.railEl,xr,poi,chunk:CH,start:snap(...START),end:snap(...END),places:places.map(p=>({x:r1(p.p[0]),z:r1(p.p[1]),ka:p.ka,en:p.en,az:p.az,...(SEVEN.has(p.en)?{v:1}:{})})),chunks:[...chunks.keys()],water:wat,streams:wline.filter(w=>w.k!=='river').map(w=>w.l.flatMap(q=>[r1(q[0]),r1(q[1])])),infra:{tow:[],com:[]},land:land.map(l=>({k:l.k,p:l.r.flatMap(q=>[Math.round(q[0]),Math.round(q[1])])})),attribution:gj.attribution||'© OpenStreetMap contributors (ODbL)'};
 fs.writeFileSync(path.join(DIR,'map.json'),JSON.stringify(out));
 const cs=[...chunks.values()],n1=f=>cs.reduce((a,c)=>a+f(c),0);
 console.log({edges:edges.length,nodes:nodes.length,km:Math.round(edges.reduce((a,e)=>a+e.len,0)/100)/10,mainKm:Math.round(cl[main]/100)/10,buildings:B.length,kinds:cnt,sinif:ovw.map(a=>a.length/5),conflict:st,narrowed,fences:n1(c=>c.f.reduce((a,y)=>a+y.p.length/5,0)),yardItems:n1(c=>c.y.length),trees:n1(c=>c.t.length),poles:n1(c=>c.l.length),objects:n1(c=>(c.o||[]).length),signs:ns,crossings:xr.length,poi:poi.length,chunks:chunks.size,chunkMB:(bytes/1e6).toFixed(2)});

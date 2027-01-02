@@ -5,7 +5,7 @@ import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} fro
 const ME=fileURLToPath(import.meta.url),MAP=path.join(path.dirname(ME),'../../assets/map'),OUT=path.join(MAP,'features/12-street.json');
 const r2=v=>Math.round(v*100)/100,D=Math.hypot;
 function generate(src){const E=JSON.parse(fs.readFileSync(src,'utf8')),m=JSON.parse(fs.readFileSync(path.join(MAP,'meta.json'),'utf8')),P=(o,a)=>[r2((o-m.lon0)*m.kx),r2(-(a-m.lat0)*m.ky)],tg=(k,v,t)=>E.filter(e=>e.tags[k]===v&&(!t||e.type===t));
- const GX=3250,GZ=2250,out=(x,z)=>D(Math.max(0,Math.abs(x)-GX),Math.max(0,Math.abs(z)-GZ)),objects=[],outer=[],put=o=>(out(o.x,o.z)>0?outer:objects).push(o);
+ const H=m.height,C=250,[gx0,gz0]=[H.ox,H.oz].map(v=>Math.ceil(v/C)*C),gx1=Math.floor((H.ox+(H.nx-1)*H.res)/C)*C,gz1=Math.floor((H.oz+(H.nz-1)*H.res)/C)*C,out=(x,z)=>D(Math.max(0,gx0-x,x-gx1),Math.max(0,gz0-z,z-gz1)),objects=[],outer=[],put=o=>(out(o.x,o.z)>0?outer:objects).push(o);
  const T=new Map();for(const e of tg('power','tower')){const[x,z]=P(e.lon,e.lat);T.set(x+'_'+z,{t:'hvtower',id:'n'+e.id,x,z,a:0,k:0,w:[],src:'osm',conf:'real',look:'approx'})}
  const por=tg('power','portal','way').map(e=>{const g=e.geometry.map(c=>P(...c)),a=g[0],b=g[g.length-1];return{t:'portal',id:'w'+e.id,x:r2((a[0]+b[0])/2),z:r2((a[1]+b[1])/2),a:r2(Math.atan2(b[1]-a[1],b[0]-a[0])),l:r2(D(b[0]-a[0],b[1]-a[1])),h:8,w:[],src:'osm',conf:'real',look:'approx'}});
  const ls=tg('power','line').map(e=>({id:e.id,g:e.geometry.map(c=>P(...c))})).sort((a,b)=>b.g.length-a.g.length),at=p=>T.get(p[0]+'_'+p[1]),portAt=p=>por.find(q=>D(q.x-p[0],q.z-p[1])<2),miss=[];
@@ -22,7 +22,7 @@ function generate(src){const E=JSON.parse(fs.readFileSync(src,'utf8')),m=JSON.pa
  const lat={};for(const e of tg('man_made','mast')){const[x,z]=P(e.lon,e.lat);put({t:'mast',id:'n'+e.id,x,z,a:0,h:36,lat:e.tags['tower:construction']==='lattice'?1:0,src:'osm',conf:'real',look:'approx'})}
  for(const e of tg('highway','crossing')){const[x,z]=P(e.lon,e.lat);if(e.tags['crossing:markings']==='zebra')put({t:'zebra',id:'n'+e.id,x,z,a:0,w:7,src:'osm',conf:'real'})}
  const crossings=tg('railway','level_crossing').map(e=>{const[x,z]=P(e.lon,e.lat);return{id:'n'+e.id,x,z,tags:e.tags}}),inn=crossings.filter(c=>!out(c.x,c.z));
- const rails=tg('railway','rail').map(e=>({el:e.tags.electrified==='contact_line'?1:0,p:e.geometry.map(c=>P(...c)).filter(p=>Math.abs(p[0])<3350&&Math.abs(p[1])<2300).filter((_,i)=>i%3===0)})).filter(r=>r.el);
+ const rails=tg('railway','rail').map(e=>({el:e.tags.electrified==='contact_line'?1:0,p:e.geometry.map(c=>P(...c)).filter(p=>p[0]>H.ox&&p[0]<gx1+100&&p[1]>H.oz&&p[1]<gz1+50).filter((_,i)=>i%3===0)})).filter(r=>r.el);
  fs.mkdirSync(path.dirname(OUT),{recursive:true});fs.writeFileSync(OUT,JSON.stringify({about:'tools/gen/12-street.mjs; OSM (ODbL). conf: yer, look: görünüş',objects,outer,substation:sub,crossings:inn,electrified:rails.map(r=>r.p)}));
  console.log({towersOSM:T.size,towersDrawn:near.length,inside:near.filter(t=>!out(t.x,t.z)).length,portals:por.length,lineVertexWithoutSupport:miss,crossingsOSM:crossings.length,crossingsInside:inn.length,objects:objects.length,outer:outer.length})}
 if(process.argv[1]&&path.resolve(process.argv[1])===ME)generate(process.argv[2]||['../../../data/osm_all.json','../../../../../data/osm_all.json'].map(f=>path.join(path.dirname(ME),f)).find(f=>fs.existsSync(f)));
@@ -43,7 +43,7 @@ export function late(c){const F=mine(c);if(!F)return;const{chunk,chunks,edges,no
  const solid=[];for(const o of F.objects)if(o.t!=='zebra')solid.push([o.x,o.z,o.t==='hvtower'?4:o.t==='portal'?o.l/2+1:o.t==='transformer'?4:1.5]);
  for(const k of chunks.values())for(const s of k.s)solid.push([s[0],s[1],3.5,9]);   // kənd lövhələri
  // --- şəbəkədən kənar dayaqlar ən yaxın chunk-a bağlanır
- for(const o of F.outer)push(o,Math.max(-3249,Math.min(3249,o.x)),Math.max(-2249,Math.min(2249,o.z)));
+ {const H=c.meta.height,C=c.CH,lo=v=>Math.ceil(v/C)*C+1,hi=(v,n)=>Math.floor((v+(n-1)*H.res)/C)*C-1;for(const o of F.outer)push(o,Math.max(lo(H.ox),Math.min(hi(H.ox,H.nx),o.x)),Math.max(lo(H.oz),Math.min(hi(H.oz,H.nz),o.z)))}
  // --- yola görə istiqamət
  const roadAt=(x,z,r=20)=>{let b=null;for(const e of edges){if(e.h==='path')continue;let s=0;for(let i=1;i<e.p.length;i++){const A=e.p[i-1],B=e.p[i],l=D(B[0]-A[0],B[1]-A[1]);const d=segDist(x,z,A,B);if(d<r&&(!b||d<b.d)){const t=Math.max(0,Math.min(1,((x-A[0])*(B[0]-A[0])+(z-A[1])*(B[1]-A[1]))/(l*l||1)));b={d,e,i,s:s+l*t,a:Math.atan2(B[1]-A[1],B[0]-A[0]),x:A[0]+(B[0]-A[0])*t,z:A[1]+(B[1]-A[1])*t}}s+=l}}return b};
  for(const k of chunks.values())for(const o of k.o||[]){if(o.t==='zebra'){const r=roadAt(o.x,o.z);if(r){o.a=r2(r.a);o.w=r.e.w;o.x=r2(r.x);o.z=r2(r.z)}}}

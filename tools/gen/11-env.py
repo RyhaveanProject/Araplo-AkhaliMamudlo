@@ -15,7 +15,7 @@ from shapely import transform as _tr
 transform=lambda f,g:_tr(g,lambda q:np.column_stack(f(q[:,0],q[:,1])))
 from shapely.geometry import LineString
 W=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../');A=W+'assets/map/';D=sys.argv[1].rstrip('/')+'/'
-m=json.load(open(A+'meta.json'));R=2.5;ox,oz=m['height']['ox'],m['height']['oz'];h,w=1840,2680;rng=np.random.default_rng(11)
+m=json.load(open(A+'meta.json'));R=2.5;ox,oz=m['height']['ox'],m['height']['oz'];h,w=(m['height']['nz']-1)*4,(m['height']['nx']-1)*4;rng=np.random.default_rng(11)
 c=lambda v,a,z:np.clip((v-a)/(z-a),0,1)
 # ---------- mövsüm statistikası
 dt=json.load(open(D+'stack/dates.json'));mo=np.array([int(d[4:6]) for d in dt]);B=lambda b:np.load(D+f'stack/{b}.npy',mmap_mode='r');sh=lambda a:shift(a,(3.1/R,1.2/R),order=1,mode='nearest').astype(np.float32)
@@ -27,7 +27,7 @@ wi=[i for i,d in enumerate(dt) if d>'20260625'];g=F(G_,wi);n=F(N_,wi);ndw,nl=sh(
 raster=lambda P,v=1:(lambda im:(ImageDraw.Draw(im),[ImageDraw.Draw(im).polygon([((x-ox)/R,(z-oz)/R) for x,z in p],fill=v) for p in P],np.array(im)>0)[2])(Image.new('L',(w,h),0))
 con=duckdb.connect();con.execute('load spatial');toG=lambda x,y:((np.asarray(x)-m['lon0'])*m['kx'],-(np.asarray(y)-m['lat0'])*m['ky'])
 ov=[(k,transform(toG,wkb.loads(bytes(b)))) for k,b in con.execute(f"select class,st_aswkb(geometry) from '{D}water.parquet'").fetchall()]
-lim=box(ox+2,oz+2,-ox-2,-oz-2);osm=[(k,p.intersection(lim)) for k,p in ov if p.geom_type=='Polygon' and p.intersects(lim)]
+lim=box(ox+2,oz+2,ox+w*R-2,oz+h*R-2);osm=[(k,p.intersection(lim)) for k,p in ov if p.geom_type=='Polygon' and p.intersects(lim)]
 lake=raster([list(p.exterior.coords) for k,p in osm if k!='river']);rk=[p for k,p in ov if k=='river' and p.geom_type=='LineString']
 buf=raster([list(q.exterior.coords) for p in rk for s in [p.intersection(lim).buffer(170)] for q in getattr(s,'geoms',[s]) if q.area>0])
 wt=(ndw>-.12)&(nl<1500)&~lake
@@ -51,7 +51,7 @@ def vec(M,k,src):
     return o
 WA=vec(riv,'river','sentinel-2026-07..12')+vec(pond,'pond','sentinel-2026-07..12')
 # OSM-də olub xəritə kəsiyindən (44.839) qərbdə qalanlar: axın, ot sahələri; yeraltı boru (tunnel=culvert) səthdə çəkilmir
-E=json.load(open(D+'osm_all.json'));lim2=box(-3350,-2300,3350,2300);xz=lambda e:[toG(*(q if not isinstance(q,dict) else (q['lon'],q['lat']))) for q in e['geometry']];rr=lambda q:[[round(float(a),1),round(float(b),1)] for a,b in q]
+E=json.load(open(D+'osm_all.json'));lim2=box(ox,oz,ox+w*R,oz+h*R);xz=lambda e:[toG(*(q if not isinstance(q,dict) else (q['lon'],q['lat']))) for q in e['geometry']];rr=lambda q:[[round(float(a),1),round(float(b),1)] for a,b in q]
 ST=[];GR=[]
 for e in E:
     t=e['tags']
@@ -60,6 +60,13 @@ for e in E:
         for q in getattr(l,'geoms',[l]):
             if q.length>2: ST.append(dict(id='w'+e['id'],k=t['waterway'],src='osm',conf='real',l=rr(q.coords)))
     if t.get('landuse')=='grass': GR.append(dict(id='w'+e['id'],k='grass',src='osm',conf='real',r=rr(xz(e)[:-1])))
+OLD=D+'old/' if os.path.exists(D+'old/meta.json') else None      # genişlənmə: köhnə sahənin suyu və ağacları olduğu kimi qalır, yalnız yeni zolaq əlavə olunur
+if OLD:
+    m0=json.load(open(OLD+'meta.json'));g0=m0['height'];ob_=box(g0['ox'],g0['oz'],-g0['ox'],-g0['oz']);NW=[]
+    for q in WA:
+        for p in getattr(d_:=Polygon(q['r']).buffer(0).difference(ob_),'geoms',[d_]):
+            if p.area>250: NW.append({**q,'r':[[round(x,1),round(z,1)] for x,z in list(p.exterior.coords)[:-1]]})
+    WA=json.load(open(OLD+'11-water.json'))['water']+NW;print('yeni su',len(NW))
 json.dump(dict(objects=[],water=WA,streams=ST,land=GR,note='çay: Debed/Debeda, 2026 iyul–dekabr NDWI medianı; OSM çay poliqonu köhnə yatağı göstərir'),open(A+'features/11-water.json','w'),separators=(',',':'),ensure_ascii=False)
 osr=raster([list(p.exterior.coords) for k,p in osm if k=='river'])
 print('su: çay ha',riv.sum()*R*R/1e4,'OSM çay ha (deşiksiz)',osr.sum()*R*R/1e4,'kəsişmə ha',(riv&osr).sum()*R*R/1e4,'yeni göl',[(round(p['r'][0][0]),round(p['r'][0][1]),round(Polygon(p['r']).area)) for p in WA if p['k']=='pond'])
@@ -125,11 +132,12 @@ def scatter(S,mask,lo,cl,rad,jit):
     for k in o:
         a,b=i[k],j[k];x,z=ox+(b+rng.random())*R,oz+(a+rng.random())*R
         if far(x,z,min(12,rad(a,b))): put(x,z,cl,float(S[a,b]))
-ins=(np.abs(oz+np.arange(h)*R)<m['halfZ']-4)[:,None]&((ox+np.arange(w)*R>-3236)&(ox+np.arange(w)*R<m['halfX']-4))[None]
+zz_,xx_=oz+np.arange(h)*R,ox+np.arange(w)*R;ins=((zz_>m['z0']+4)&(zz_<m['z1']-4))[:,None]&((xx_>m['x0']+4)&(xx_<m['x1']-4))[None]
 k0=len(pts);scatter(Y,ins&(dH<=30)&(dB>1.6)&(dR>3)&~om,.35,3,lambda a,b:6.6+4*(1-Y[a,b]),.25);nyard=len(pts)-k0
 k0=len(pts);far_=ins&(dH>30)&(dB>1.6)&(dR>3)&~om&~(line&(T<.75))
 scatter(T,far_,.4,4,lambda a,b:(7.2 if dR[a,b]<45 else 9.6 if dR[a,b]<130 else 11.8)+3*(1-T[a,b]),.3);nwood=len(pts)-k0
-P=[p for p in pts if abs(p[1])<m['halfZ'] and -3240<p[0]<m['halfX']]
+P=[p for p in pts if m['z0']<p[1]<m['z1'] and m['x0']<p[0]<m['x1']]
 # sinif: 1 cərgə 2 bağ 3 həyət 4 meşə/kolluq; +8: suya yaxın (<45 m); siqnal 0..31
-rec=b''.join(np.array([round(x*5),round(z*5)],'<i2').tobytes()+bytes([cl+(8 if at(dW,x,z)<45 else 0),int(s*31)]) for x,z,cl,s in P)
+if OLD: P=[p for p in P if not(-3240<p[0]<m0['halfX'] and abs(p[1])<m0['halfZ'])]
+rec=(gzip.decompress(open(OLD+'11-trees.bin','rb').read()) if OLD else b'')+b''.join(np.array([round(x*5),round(z*5)],'<i2').tobytes()+bytes([cl+(8 if at(dW,x,z)<45 else 0),int(s*31)]) for x,z,cl,s in P)
 open(W+'tools/gen/11-trees.bin','wb').write(gzip.compress(rec,9,mtime=0));print('namizəd',len(P),dict(cərgə=nline,bağ=norch,həyət=nyard,meşə=nwood),'bağ',orch)

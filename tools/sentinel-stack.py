@@ -5,8 +5,8 @@ from rasterio.warp import reproject,Resampling
 from rasterio.transform import from_origin
 from scipy.ndimage import gaussian_filter,shift
 B='https://sentinel-cogs.s3.us-west-2.amazonaws.com/'
-m=json.load(open('game/assets/map/meta.json'));H=m['height'];hx,hz=-H['ox'],-H['oz'];R=2.5
-w,h=int(2*hx/R),int(2*hz/R);tr=from_origin(m['lon0']-hx/m['kx'],m['lat0']+hz/m['ky'],R/m['kx'],R/m['ky'])
+m=json.load(open('game/assets/map/meta.json'));H=m['height'];R=2.5
+w,h=int((H['nx']-1)*H['res']/R),int((H['nz']-1)*H['res']/R);tr=from_origin(m['lon0']+H['ox']/m['kx'],m['lat0']-H['oz']/m['ky'],R/m['kx'],R/m['ky'])
 SC=[s for s,c in json.load(open('data/scenes.json')) if c<.001];os.makedirs('data/stack',exist_ok=True)
 # ildə hər aydan bir neçə, 2026 üstün
 pick=[];cnt={}
@@ -20,6 +20,8 @@ def one(a):
     with rasterio.open('/vsicurl/'+B+s+b+'.tif') as r: reproject(rasterio.band(r,1),o,dst_transform=tr,dst_crs='EPSG:4326',resampling=Resampling.cubic)
     return o
 bands=['B02','B03','B04','B08']
+# sahə genişlənəndə köhnə yığının sürüşmələri saxlanılır (data/shifts.json: {tarix:[dz,dx] m}), yoxsa hər şey yenidən hesablanar
+SH=json.load(open('data/shifts.json')) if os.path.exists('data/shifts.json') else {}
 ref=None;F={b:[] for b in bands}
 def reg(a,b):  # alt-piksel sürüşmə (faza korrelyasiyası, parlaqlıq qradiyenti)
     f=lambda q:np.fft.rfft2((q-gaussian_filter(q,8))*np.hanning(q.shape[0])[:,None]*np.hanning(q.shape[1])[None])
@@ -32,6 +34,7 @@ with cf.ThreadPoolExecutor(6) as ex:
         r=list(ex.map(one,[(s,b) for b in bands]));off=1000 if min(q.min() for q in r)>=900 else 0
         r=[np.clip(q-off,1,None) for q in r];g=np.log(r[1])
         if ref is None: ref=g;d=(0,0)
+        elif (k:=s.split('_')[-3]) in SH: d=[v/R for v in SH[k]]
         else: d=reg(ref,g)
         if max(map(abs,d))>6: print('atıldı',s,d);continue
         print(s.split('_')[-3],off,[round(v*R,1) for v in d],flush=True)

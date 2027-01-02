@@ -1,0 +1,45 @@
+{
+ "rule": "VERIFIED: real şəkil və ya sakinin təsdiqi; PARTIAL: yeri/konturu real mənbədədir, görünüşü yox; UNKNOWN: mövcudluğu təxmindir. VERIFIED oyundakı ev redaktorundan gəlir (houses.json).",
+ "total": 6372,
+ "villages": {
+  "Şüləvər": {
+   "PARTIAL": 912,
+   "UNKNOWN": 24
+  },
+  "Daştəpə": {
+   "PARTIAL": 639,
+   "UNKNOWN": 33
+  },
+  "Tsitelsopeli": {
+   "PARTIAL": 24
+  },
+  "Seyidqocalı": {
+   "UNKNOWN": 318,
+   "PARTIAL": 462
+  },
+  "Metsamula": {
+   "UNKNOWN": 11,
+   "PARTIAL": 507
+  },
+  "Aşağı Saralı": {
+   "PARTIAL": 591,
+   "UNKNOWN": 15
+  },
+  "Yeni Mahmudlu": {
+   "UNKNOWN": 444,
+   "PARTIAL": 636
+  },
+  "Quşçu": {
+   "PARTIAL": 109,
+   "UNKNOWN": 17
+  },
+  "Araplı": {
+   "UNKNOWN": 171,
+   "PARTIAL": 368
+  },
+  "Yenikənd": {
+   "UNKNOWN": 500,
+   "PARTIAL": 591
+  }
+ }
+}

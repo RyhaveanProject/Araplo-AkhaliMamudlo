@@ -1,0 +1,17 @@
+/* Ev redaktoru (js/editor.js özü qoşur). Rənglər və düymələr style.css-dəndir */
+#eside{display:flex;flex-direction:column;overflow:hidden;padding:0 var(--sr) 0 0;width:calc(min(400px,48vw) + var(--sr))}
+#eside .ehead{flex:none;padding:calc(6px + var(--st)) 10px 6px 14px}#eside .ehead h2{font-size:25px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#eside .ehead .btn{min-height:40px;padding:5px 14px}
+.ebody{flex:1;min-height:0;display:flex}.erail{flex:none;width:82px;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none;background:#0f1315;padding-bottom:var(--sb);touch-action:pan-y}
+.erail button{flex:1 0 38px;max-height:54px;font-size:18px;text-align:left;padding:0 4px 0 11px;border-left:4px solid transparent;color:var(--mut)}.erail button[aria-selected=true]{background:#1f262b;color:#fff;border-color:var(--gas);font-weight:800}.erail .done::after{content:"✓";color:#35d05f;margin-left:5px}
+#eform{flex:1;min-width:0;overflow-y:auto;padding:2px 14px calc(16px + var(--sb));touch-action:pan-y}
+#eform h3{font-size:22px;margin:14px 0 4px}#eform .erow{padding:5px 0}#eform .erow>span{flex:1 0 100%;font-size:16px;line-height:1.1}#eform .erow>div{flex:1 1 100%}#eform .seg{gap:4px}#eform .seg button{min-height:40px;padding:4px 10px;font-size:17px}
+.rng{display:flex;align-items:center;gap:10px}.rng input{flex:1;min-width:0}.rng small{flex:none;min-width:54px;text-align:right;color:var(--line)!important;font-variant-numeric:tabular-nums}
+.enum{display:flex;align-items:center;gap:4px}.enum button{width:52px;height:42px;background:#232a2f;border-radius:4px;font-size:26px;line-height:1}.enum b{min-width:44px;text-align:center;font-size:24px;font-variant-numeric:tabular-nums}
+.esw{display:flex;flex-wrap:wrap;gap:6px}.esw button{width:36px;height:36px;border-radius:5px;border:2px solid #48525a}.esw button[aria-pressed=true]{outline:3px solid var(--gas);outline-offset:1px}.esw input[type=color]{width:54px;height:36px}
+.eit{justify-content:flex-start}.eit button{min-width:42px}.eit .eadd{border:1px solid #57626a;background:none}
+.enote{margin:8px 0;font-size:16px;line-height:1.3;color:var(--mut)}ol.enote{padding-left:20px}.enote li{margin:3px 0}.ewarn{border-left:4px solid var(--gas);padding-left:10px;color:#e9dcae}.epic{display:block;width:100%;border-radius:4px}
+#eform .two2{margin:8px 0}#eform .two2 .btn{flex:1 1 110px;font-size:17px;min-height:42px;padding:6px 8px}
+.ebar{pointer-events:none;position:absolute;left:calc(10px + var(--sl));bottom:calc(8px + var(--sb));right:calc(min(400px,48vw) + var(--sr) + 10px);display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ebar .btn{pointer-events:auto;min-height:42px;font-size:18px;padding:5px 12px;background:rgba(32,38,42,.92)}.ebar .btn:disabled{opacity:.45}.eact{display:flex;gap:6px}
+.ewall{pointer-events:auto;display:flex;align-items:center;background:rgba(16,20,23,.86);border-radius:5px;border-bottom:3px solid #4aa3ff}.ewall .btn{min-width:44px;font-size:26px;line-height:1;border:0;padding:0}.ewall span{padding:0 6px;font-size:18px;min-width:118px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+#ewarp .two2 .btn{min-height:44px}
+@media(orientation:portrait){#eside{width:100%;height:52vh}.ebar{right:10px;bottom:calc(52vh + 8px)}}

@@ -6,7 +6,7 @@ export const PRESETS={
  high:  {pixel:1.5,shadows:'high',draw:1100, trees:1,  grass:.6,   aa:'msaa',fx:true, traffic:18,peds:18,env:'high'},
  ultra: {pixel:2,  shadows:'ultra',draw:1600,trees:1,  grass:1,    aa:'msaa',fx:true, traffic:26,peds:26,env:'high'},
 };
-export const DEFAULTS={quality:'auto',fps:60,time:'day',car:'vaz011',weather:'live',tmode:null,hour:13,tspeed:10,autoClutch:true,plates:{},colors:{},
+export const DEFAULTS={quality:'auto',fps:60,time:'day',car:'vaz011',weather:'live',onlyReal:false,tmode:null,hour:13,tspeed:10,autoClutch:true,plates:{},colors:{},
  units:'kmh',steerSens:1,steerAssist:true,gyro:false,gyroSens:1,gyroDead:3,gyroSmooth:.75,gyroInvert:false,
  abs:true,tcs:true,esp:true,gearbox:'auto',autoCancel:true,camShake:true,dynFov:true,
  volMaster:.9,volEngine:.9,volFx:.9,volAmb:.6,camera:0,traffic:true,peds:true,autoReset:true,showPerf:false,lastPos:null,

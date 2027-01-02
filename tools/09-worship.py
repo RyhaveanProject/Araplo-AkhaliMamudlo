@@ -29,11 +29,11 @@ ob=[];bl={};drop=[];log={}
 # ---------- məscidlər və kilsə: nöqtəni saxlayan, yoxdursa ən yaxın real kontur
 def match(x,z):
     s=sorted((b[2].distance(Point(x,z)),b[0],b) for b in B if b[1]['sr']!='est');return s[0],s[1]
-for n,i in enumerate(['1179616316','1179613717','1179614324']):
-    e=osm['node',i];x,z=px(e['lon']),pz(e['lat']);(d,k,b),s=match(x,z);b=b[1];q=qibla(x,z)
+for n,i in enumerate(['1179616316','1179613717','1179614324','856943329']):   # sonuncu: Aşağı Saralı, bina konturu OSM way
+    e=osm.get(('node',i)) or {**osm['way',i],**osm['way',i]['center']};x,z=px(e['lon']),pz(e['lat']);(d,k,b),s=match(x,z);b=b[1];q=qibla(x,z)
     # giriş: qibləyə əks tərəfdəki divar
     a=b['o'][4];best=max(((u*math.cos(a+r)*q[0]+u*math.sin(a+r)*q[1])*-1,a+r+(math.pi if u<0 else 0)) for r in(0,math.pi/2) for u in(1,-1))[1]
-    ob.append({'t':'mosque','id':'node/'+i,'x':b['o'][0],'z':b['o'][1],'a':r2(math.remainder(best,math.tau)),'o':b['o'],'p':b['p'],'v':n,'src':'OSM node/'+i+' (ODbL); kontur: Microsoft ML','conf':'approx','d':r1(d)})
+    ob.append({'t':'mosque','id':'node/'+i,'x':b['o'][0],'z':b['o'][1],'a':r2(math.remainder(best,math.tau)),'o':b['o'],'p':b['p'],'v':n%3,'src':f"OSM {e['type']}/{i} (ODbL)"+('' if e['type']=='way' else '; kontur: Microsoft ML'),'conf':'approx','d':r1(d)})
     bl[k]={'k':'mosque','hide':True,'name':'Məscid','conf':'approx'};log[i]=dict(key=k,d=r1(d),second=(s[1],r1(s[0])))
 e=osm['node','12420180461'];(d,k,b),_=match(px(e['lon']),pz(e['lat']));b=b[1];P=list(zip(b['p'][::2],b['p'][1::2]))
 part=[(px(u),pz(v)) for u,v in osm['way','1342429917']['geometry'][:-1]];c=Polygon(part).centroid
@@ -42,14 +42,15 @@ pa=math.atan2(sum(p[1] for p in rest)/len(rest)-R.y,sum(p[0] for p in rest)/len(
 i0=max(range(len(ring)),key=lambda i:math.cos(math.atan2(ring[i][1]-R.y,ring[i][0]-R.x)-pa)) # yoxlama üçün
 ob.append({'t':'church','id':'node/12420180461','x':r2(R.x),'z':r2(R.y),'a':r2(pa),'p':b['p'],'ring':[v for p in ring for v in(r2(p[0]),r2(p[1]))],'drum':[r2(c.x),r2(c.y),r2(math.sqrt(Polygon(part).area/math.pi))],'porch':[v for p in rest for v in(r2(p[0]),r2(p[1]))],'src':'OSM node/12420180461, relation/18417891, way/1342429917 roof:shape=cone (ODbL)','conf':'approx'})
 bl[k]={'k':'church','hide':True,'name':'Kilsə','conf':'approx'};log['church']=dict(key=k,d=r1(d),R=r2(math.sqrt(Polygon(ring).area/math.pi)),drum=ob[-1]['drum'],ring=len(ring),porch=rest)
-# ---------- xaç: çəkilən chunk sahəsindən (x≥-3250) kənardadır, ona görə x lövbərdir, real yer X,Z
-X0,Z1=math.ceil(m['height']['ox']/CH)*CH,math.floor(-m['height']['oz']/CH)*CH
-anchor=lambda x,z:(min(max(x,X0+1),-X0-1),min(max(z,-Z1+1),Z1-1))
-e=osm['node','14246813602'];x,z=px(e['lon']),pz(e['lat']);ax,az=anchor(x,z)
-ob.append({'t':'cross','id':'node/14246813602','x':r1(ax),'z':r1(az),'X':r1(x),'Z':r1(z),'a':0,'src':'OSM node/14246813602 man_made=cross, luminous=yes, light:colour=green (ODbL)','conf':'approx'})
+# ---------- xaç: çəkilən chunk sahəsindən kənardadırsa x,z lövbərdir, real yer X,Z
+Hg=m['height'];X0,Z0,X1,Z1=math.ceil(Hg['ox']/CH)*CH,math.ceil(Hg['oz']/CH)*CH,math.floor((Hg['ox']+(Hg['nx']-1)*Hg['res'])/CH)*CH,math.floor((Hg['oz']+(Hg['nz']-1)*Hg['res'])/CH)*CH
+anchor=lambda x,z:(min(max(x,X0+1),X1-1),min(max(z,Z0+1),Z1-1))
+for i,tx in(('14246813602',', luminous=yes, light:colour=green'),('13127831301','')):
+    e=osm['node',i];x,z=px(e['lon']),pz(e['lat']);ax,az=anchor(x,z)
+    ob.append({'t':'cross','id':'node/'+i,'x':r1(ax),'z':r1(az),'X':r1(x),'Z':r1(z),'a':0,'src':f'OSM node/{i} man_made=cross{tx} (ODbL)','conf':'approx',**({} if tx else {'lt':0})})
 # uzaq relyef 300 m-lik şəbəkədir; sərhəddəki ilk xana aşağı əyilir, orada obyekt havada qalardı
-Zo=lambda v,lim:abs(v)<=lim or abs(v)>=math.ceil(lim/300)*300
-drawn=lambda x,z:Zo(x,-X0) and Zo(z,Z1)
+Zo=lambda v,a,b:a<=v<=b or v<=math.floor(a/300)*300 or v>=math.ceil(b/300)*300
+drawn=lambda x,z:Zo(x,X0,X1) and Zo(z,Z0,Z1)
 # ---------- qəbiristanlıqlar
 C={};lu=duckdb.connect().execute(f"select sources,source_tags,geometry from '{D}/land_use.parquet' where class='cemetery'").fetchall()
 for s,t,g in lu:C[s[0]['record_id'].split('@')[0][1:]]=(dict(t or {}),[(px(u),pz(v)) for u,v in wkb.loads(bytes(g)).exterior.coords])

@@ -1,5 +1,6 @@
 // Hasar, darvaza, həyət. Məlumat formatı: tools/gen/06-yards.mjs başlığı. Hamısı ehtimaldır (conf:'est').
 import {terrainH} from '../map.js';
+import {H as HS,N,fenceHidden} from '../houses.js';
 import {L,lin,tint,SHEET,WALLC,GATE,PIPE} from '../geo.js';
 const ly=(...n)=>{for(const k of n)if(L[k]!==undefined)return L[k];return 0};
 let SEG=null;   // fences() və yards() eyni chunk üçün ardıcıl çağırılır; yards-a segs verilməyibsə bu işlənir
@@ -13,9 +14,19 @@ const wall=(st,c,fc)=>{const q=(c*997)%1,F=l=>fc?tint(fc,l):null;
  if(st===4)return{l:L.wood,col:F(L.wood)||[.42,.5,.72],th:.025};
  if(st===6){const l=c<.4?ly('plasterOld','plaster'):L.plaster;return{l,col:fc?lin(fc):WALLC[q*WALLC.length|0].map(v=>v*.86),th:.11,cap:1,pier:1}}
  return{l:L.metal,col:fc?lin(fc):[.5,.5,.48],th:.02}};
+// MOV – redaktorun köçürdüyü darvazaların köhnə yeri (oradakı ehtimal yolu çəkilmir)
+const MOV=[];
+// redaktor: darvazanın yeri (gp 0..1), eni (gw), kiçik qapının tərəfi (wk). Küçə xəttinin özü dəyişmir, yalnız darvaza onun üstündə sürüşür
+export function layout(y,v){if(!v||v.gp===undefined&&v.gw===undefined&&v.wk===undefined)return y;const ch=[],rest=[];for(let i=0;i<y.p.length;i+=5){const s=y.p.slice(i,i+5);if(s[4]!==0&&s[4]!==1&&s[4]!==3){rest.push(...s);continue}const c=ch.at(-1);if(c&&Math.hypot(c.at(-1)[2]-s[0],c.at(-1)[3]-s[1])<.3)c.push(s);else ch.push([s])}
+ if(!ch.length)return y;const L=s=>Math.hypot(s[2]-s[0],s[3]-s[1]),R=ch.map(c=>c.reduce((a,s)=>a+L(s),0)),tot=R.reduce((a,b)=>a+b,0);let gi=-1,g0=0,gl=3.4,wk=0,acc=0;ch.forEach((c,k)=>{let t=0;c.forEach((s,i)=>{const l=L(s);if(s[4]===1&&gi<0){gi=k;g0=t+l/2;gl=l;wk=c[i+1]?.[4]===3?1:c[i-1]?.[4]===3?-1:0;const x=(s[0]+s[2])/2,z=(s[1]+s[3])/2;if(v.gp!==undefined)MOV.push([x,z])}t+=l})});
+ if(v.gp!==undefined||gi<0){let t=(v.gp??.5)*tot;gi=0;while(gi<ch.length-1&&t>R[gi]){t-=R[gi];gi++}g0=t}if(v.wk!==undefined)wk=v.wk;
+ const out=[];ch.forEach((c,k)=>{const T=R[k],pt=t=>{for(const s of c){const l=L(s);if(t<=l+1e-6||s===c.at(-1)){const f=l?Math.max(0,Math.min(1,t/l)):0;return[s[0]+(s[2]-s[0])*f,s[1]+(s[3]-s[1])*f]}t-=l}},run=(a,b)=>{let t=0,p=null;for(const s of c){const l=L(s),x=Math.max(a,t),z=Math.min(b,t+l);if(z-x>.05){const A=pt(x),B=pt(z);out.push(...(p||A),...B,0);p=B}t+=l}};
+  if(k!==gi){run(0,T);return}let w=Math.min(T,Math.max(1,v.gw??gl)),W=wk&&T-w>1.2?1.05:0,a=g0-w/2,lo=wk<0?W:0,hi=T-w-(wk>0?W:0);a=Math.max(lo,Math.min(hi,a));const q=(x,z,n)=>out.push(...pt(x),...pt(z),n);run(0,a-(wk<0?W:0));if(W&&wk<0){const A=pt(a-W),B=pt(a);out.push(...B,...A,3)}q(a,a+w,1);if(W&&wk>0)q(a+w,a+w+W,3);run(a+w+(wk>0?W:0),T)});
+ return{...y,p:[...out,...rest]}}
+export const gatePos=(y)=>{let t=0,g=null,w=0,k=0;const s=y.p;for(let i=0;i<s.length;i+=5)if(s[i+4]===0||s[i+4]===1||s[i+4]===3){const l=Math.hypot(s[i+2]-s[i],s[i+3]-s[i+1]);if(s[i+4]===1&&g===null){g=t+l/2;w=l;k=s[i+9]===3?1:s[i-1]===3?-1:0}t+=l}return{p:g===null?.5:g/(t||1),w:w||0,wk:k,len:t,has:g!==null}};
 // p:[ax,az,bx,bz,növ] 0 küçə 1 darvaza 2 qonşu sərhədi 3 kiçik qapı 4 arxa.  Küçə parçasında sol tərəf (-dz,dx) həyətin içidir
-export function fences(G,f,cx,cz,segs){SEG=segs;for(const y of f){const ov=y.v;if(ov&&ov.fs===-1)continue;
- const st0=ov&&ov.fs!==undefined?ov.fs:y.s,c=y.c,q=(c*613)%1,gc=ov&&ov.gc?lin(ov.gc).map(v=>v*1.3):GATE[(c*97|0)%GATE.length].map(v=>v*1.7),H=ov?.fh||y.h,W0=wall(st0,c,ov?.fc),
+export function fences(G,f,cx,cz,segs){SEG=segs;MOV.length=0;for(const y0 of f){if(!y0.pv&&fenceHidden(y0.k))continue;const ov=y0.v||HS.all[y0.k],y=layout(y0,ov);if(ov&&ov.fs===-1)continue;
+ const st0=ov&&ov.fs!==undefined?ov.fs:y.s,c=y.c,q=(c*613)%1,gc=ov&&ov.gc?tint(ov.gc,L.gate):GATE[(c*97|0)%GATE.length].map(v=>v*1.7),H=ov?.fh||y.h,W0=wall(st0,c,ov?.fc),
   sst=c<.45?5:c<.78?1:0,W2=sst===0?{l:ly('rust','metal'),col:ly('rust')?[.8,.78,.74]:tint(SHEET[2],L.metal),th:.025}:wall(sst,(c*7)%1),
   pw=st0===5||st0===4?.06:.19,pl=st0===3?L.brick:st0===2?ly('rubble','stone'):st0===6?L.plaster:pw<.1?L.metal:c<.5?L.plaster:ly('block','concrete'),pc=pl===L.metal?[.34,.35,.35]:pl===L.plaster?[.84,.82,.76]:st0===6?W0.col:[.74,.72,.68];
  for(let i=0;i<y.p.length;i+=5){const ax=y.p[i],az=y.p[i+1],bx=y.p[i+2],bz=y.p[i+3],g=y.p[i+4],l=Math.hypot(bx-ax,bz-az)||1,dx=(bx-ax)/l,dz=(bz-az)/l,ya=terrainH(ax,az)-.1,yb=terrainH(bx,bz)-.1,gt=g===1||g===3,
@@ -23,7 +34,7 @@ export function fences(G,f,cx,cz,segs){SEG=segs;for(const y of f){const ov=y.v;i
    // t: boyuna metr, s: eninə metr (+ içəri), y: yerdən
    P=(t,s,v)=>[X+dx*t-dz*s,ya+(yb-ya)*t/l+v,Z+dz*t+dx*s];
   const seg=(t0,s0,t1,s1)=>{const a=P(t0,s0,0),b=P(t1,s1,0);segs.push({t:0,ax:a[0]+cx,az:a[2]+cz,bx:b[0]+cx,bz:b[2]+cz,y:Math.min(a[1],b[1])+h})};
-  if(gt){const w=g===1?l-pw*2:l-pw,t0=g===1?pw:0,hh=h-.12,kind=st0===5||st0===4?3:q<.4?0:q<.72?1:2,open=g===1&&y.op;
+  if(gt){const w=g===1?l-pw*2:l-pw,t0=g===1?pw:0,hh=h-.12,kind=ov?.gt??(st0===5||st0===4?3:q<.4?0:q<.72?1:2),open=g===1&&(ov?.go??y.op);
    // dirəklər: darvazanın iki yanında, kiçik qapının uzaq ucunda (yaxın dirək ortaqdır)
    for(const t of g===1?[0,l]:[l]){const p=P(t,0,0),r=g===3?pw*.7:pw;G.box(p[0],p[1],p[2],dx,dz,r,h+.18,r,pl,pc,.4);if(pw>.1)G.box(p[0],p[1]+h+.18,p[2],dx,dz,r+.04,.07,r+.04,L.concrete,[.74,.72,.68],.4)}
    // tay: oxdan (t,0) başlayıb (ex,ez) istiqamətində, en w; kind 0 dəmir lövhə 1 profil 2 aşağı lövhə, yuxarı barmaqlıq 3 boru çərçivə
@@ -50,7 +61,7 @@ export function fences(G,f,cx,cz,segs){SEG=segs;for(const y of f){const ov=y.v;i
   // qaz borusu yalnız bəzi küçələrdə, küçə boyu kəsilməz
   if(y.g&&(g===0||gt)){const Y=2.75,r=.04,o=-.24,a=P(0,o,Y),b=P(l,o,Y);G.quad([a[0],a[1]-r,a[2]],[b[0],b[1]-r,b[2]],[b[0],b[1]+r,b[2]],[a[0],a[1]+r,a[2]],L.plaster,PIPE,0,0,.2,.05);if(g!==1){const p=P(0,o,0);G.post(p[0],p[1],p[2],Y,.035,L.plaster,PIPE)}}}}}
 // ------- həyət: 0 talvar, 1 bostan, 2 üzüm cərgəsi, 3 giriş yolu, 4 hin
-export function yards(G,Y,cx,cz,segs=SEG){for(const[t,x,z,a,l,w,c]of Y){const dx=Math.cos(a),dz=Math.sin(a),X=x-cx,Z=z-cz,Q=(u,v,h)=>{const px=u*dx-v*dz,pz=u*dz+v*dx;return[X+px,terrainH(x+px,z+pz)+h,Z+pz]},
+export function yards(G,Y,cx,cz,segs=SEG){for(const[t,x,z,a,l,w,c]of Y){if(t!==2&&N.on)continue;if(t===3&&MOV.length&&MOV.some(m=>{const u=Math.abs((m[0]-x)*Math.cos(a)+(m[1]-z)*Math.sin(a)),v=Math.abs((m[1]-z)*Math.cos(a)-(m[0]-x)*Math.sin(a));return v<1.5&&Math.abs(u-l/2)<2.5}))continue;const dx=Math.cos(a),dz=Math.sin(a),X=x-cx,Z=z-cz,Q=(u,v,h)=>{const px=u*dx-v*dz,pz=u*dz+v*dx;return[X+px,terrainH(x+px,z+pz)+h,Z+pz]},
   line=(u0,v0,u1,v1,h)=>{if(!segs)return;const A=Q(u0,v0,0),B=Q(u1,v1,0);segs.push({t:0,ax:A[0]+cx,az:A[2]+cz,bx:B[0]+cx,bz:B[2]+cz,y:Math.min(A[1],B[1])+h})};
  if(t===1){const n=Math.max(1,Math.round(l/5)),k=.75+c*.45,col=c<.25?[.9,.74,.6]:[k*.72,k*.86,k*.66];for(let i=0;i<n;i++){const u0=-l/2+l*i/n,u1=-l/2+l*(i+1)/n;G.quad(Q(u0,w/2,.09),Q(u1,w/2,.09),Q(u1,-w/2,.09),Q(u0,-w/2,.09),L.rows,col,0,0,w/4,(u1-u0)/3)}continue}
  if(t===3){const gr=c<.55,la=gr?ly('asph','plaster'):ly('slab','concrete'),k=.85+(c*31%1)*.25,col=tint(gr?'#8a806f':'#9b978d',la).map(v=>v*k),n=Math.max(1,Math.round(l/2)),h=.06+(Math.round(w*10)%4)*.008;for(let i=0;i<n;i++){const u0=-l/2+l*i/n,u1=u0+l/n;G.quad(Q(u0,w/2,h),Q(u1,w/2,h),Q(u1,-w/2,h),Q(u0,-w/2,h),la,col,u0/3,0,u1/3,w/3)}continue}

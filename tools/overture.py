@@ -3,7 +3,7 @@ rel=sys.argv[1]; only=sys.argv[2:]
 c=duckdb.connect(config={'custom_user_agent':'x'})
 c.execute("install httpfs;load httpfs;install spatial;load spatial;set enable_progress_bar=false;set threads=16")
 B='https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/'
-W,S,E,N=44.836,41.338,44.916,41.380
+W,S,E,N=44.805,41.335,44.916,41.392
 def ls(p):
     out=[];tok=''
     while 1:

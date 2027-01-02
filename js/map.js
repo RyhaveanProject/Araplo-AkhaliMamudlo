@@ -34,14 +34,17 @@ const G={h:0,s:3};
 export function ground(x,z,y=1e9){const r=nearRoad(x,z,8);G.s=3;G.h=terrainH(x,z)+.03;G.br=false;
  if(r.e){const hw=r.e.w/2;if(r.d<hw+.15)G.s=r.e.s;else if(r.d<hw+1.2)G.s=1;
   if(r.e.br||M.bridgeNear){}}
- M.rh.each(x,z,1,s=>{const e=s[0];if(!e.br||G.br)return;const i=s[1],p=e.p,t=segT(x,z,p[i*2-2],p[i*2-1],p[i*2],p[i*2+1]),X=p[i*2-2]+(p[i*2]-p[i*2-2])*t,Z=p[i*2-1]+(p[i*2+1]-p[i*2-1])*t;if(Math.hypot(x-X,z-Z)<e.w/2+.5){const k=(e.d[i-1]+(e.d[i]-e.d[i-1])*t)/e.len,dy=e.y0+(e.y1-e.y0)*k;if(y>dy-1.6){G.h=Math.max(G.h,dy);G.s=0;G.br=true}}});
+ M.rh.each(x,z,1,s=>{const e=s[0];if(!e.br||G.br)return;const i=s[1],p=e.p,t=segT(x,z,p[i*2-2],p[i*2-1],p[i*2],p[i*2+1]),X=p[i*2-2]+(p[i*2]-p[i*2-2])*t,Z=p[i*2-1]+(p[i*2+1]-p[i*2-1])*t;if(Math.hypot(x-X,z-Z)<e.w/2+.5){const k=(e.d[i-1]+(e.d[i]-e.d[i-1])*t)/e.len,u=k*e.len,dy=e.y0+(e.y1-e.y0)*k-.07*Math.max(0,1-Math.min(u,e.len-u)/1.5);/*girişdə 7 sm pillə əvəzinə 1,5 m rampa*/if(y>dy-1.6){G.h=Math.max(G.h,dy);G.s=0;G.br=true}}});
  return G}
 export function edgeAt(e,dist,rev,out){let d=rev?e.len-dist:dist;d=Math.max(0,Math.min(e.len,d));let i=1;const D=e.d;while(i<D.length-1&&D[i]<d)i++;const p=e.p,l=D[i]-D[i-1]||1,t=(d-D[i-1])/l,s=rev?-1:1;out.x=p[i*2-2]+(p[i*2]-p[i*2-2])*t;out.z=p[i*2-1]+(p[i*2+1]-p[i*2-1])*t;out.dx=(p[i*2]-p[i*2-2])/l*s;out.dz=(p[i*2+1]-p[i*2-1])/l*s;out.y=e.br?e.y0+(e.y1-e.y0)*(d/e.len):0;out.br=e.br;return out}
+// yol üzərindəki nöqtədən (r) düyünə qədər yolun öz xətti (düz kəsmə evlərin içindən keçirdi)
+const part=(r,n)=>{const e=r.e,o=[[r.x,r.z]],N=e.p.length/2;if(n===e.b&&(n!==e.a||r.t>.5))for(let i=r.i;i<N;i++)o.push([e.p[i*2],e.p[i*2+1]]);else for(let i=r.i-1;i>=0;i--)o.push([e.p[i*2],e.p[i*2+1]]);return o};
 // A* yerinə sadə Dijkstra: GPS xətti üçün
 export function route(x0,z0,x1,z1){const a={...nearRoad(x0,z0,400,true)},b={...nearRoad(x1,z1,400,true)};if(!a.e||!b.e)return[];
+ if(a.e===b.e){const A=a.i+a.t,B=b.i+b.t,o=[[a.x,a.z]],p=a.e.p;if(A<=B){for(let i=a.i;i<b.i;i++)o.push([p[i*2],p[i*2+1]])}else for(let i=a.i-1;i>=b.i;i--)o.push([p[i*2],p[i*2+1]]);o.push([b.x,b.z]);return o}
  const dist=new Map(),prev=new Map(),q=[];const da=a.e.d[a.i-1]+(a.e.d[a.i]-a.e.d[a.i-1])*a.t;
  const push=(n,d,p)=>{if(d<(dist.get(n)??1e12)){dist.set(n,d);prev.set(n,p);q.push([d,n])}};
  push(a.e.a,da,null);push(a.e.b,a.e.len-da,null);
- while(q.length){let m=0;for(let i=1;i<q.length;i++)if(q[i][0]<q[m][0])m=i;const[d,n]=q.splice(m,1)[0];if(d>dist.get(n))continue;if(n===b.e.a||n===b.e.b){const pts=[[b.x,b.z]];let c=n;while(c!==null){const p=prev.get(c);if(p){const e=p[0],P=[];for(let i=0;i<e.p.length;i+=2)P.push([e.p[i],e.p[i+1]]);if(p[1]===0)P.reverse();pts.push(...P);c=p[1]===0?e.a:e.b}else{pts.push(M.nodes[c]);c=null}}pts.push([a.x,a.z]);return pts.reverse()}
+ while(q.length){let m=0;for(let i=1;i<q.length;i++)if(q[i][0]<q[m][0])m=i;const[d,n]=q.splice(m,1)[0];if(d>dist.get(n))continue;if(n===b.e.a||n===b.e.b){const pts=part(b,n);let c=n;while(c!==null){const p=prev.get(c);if(p){const e=p[0],P=[];for(let i=0;i<e.p.length;i+=2)P.push([e.p[i],e.p[i+1]]);if(p[1]===0)P.reverse();pts.push(...P);c=p[1]===0?e.a:e.b}else{pts.push(...part(a,c).reverse());c=null}}return pts.reverse()}
   for(const[e,r]of M.out[n])push(r?e.a:e.b,d+e.len*(e.s?1.5:1)*(e.w<4.5?1.3:1),[e,r])}
  return[]}

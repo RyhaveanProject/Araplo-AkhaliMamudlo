@@ -2,7 +2,7 @@
 // yer 10 m-lik Sentinel-2 siqnalından, növ isə bölgənin adi ağaclarından seçilib (real növ məlum deyil).
 // d.t=[x,z,növ 0..2,miqyas(,növ 3..4)]  0 qoz/enliyarpaq 1 qovaq 2 meyvə 3 tut 4 söyüd/yulğun; 5-ci element yoxdursa növ = 3-cü
 import fs from 'node:fs';import zlib from 'node:zlib';
-const CAP=26500;                                         // əvvəl 24303 idi; hədd +10%
+const CAP=34800;                                         // namizədlərə mütənasib (v4: 40248 namizəd → 26500; v5 genişlənmə: 52852)
 const F=c=>c.feats.find(f=>f.file==='11-water.json');
 const h=(a,b,n)=>{let q=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(n,1442695041)|0;q=Math.imul(q^q>>>13,1274126177);q=Math.imul(q^q>>>15,2246822519);return((q^q>>>16)>>>0)/4294967296};
 export function early(ctx){const f=F(ctx);if(!f)return'11-water.json yoxdur';const{water,wline,land}=ctx;

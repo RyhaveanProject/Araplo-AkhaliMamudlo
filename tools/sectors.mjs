@@ -4,13 +4,13 @@
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';import {spawnSync} from 'node:child_process';
 const arg=(n,d)=>{const i=process.argv.indexOf('--'+n);return i<0?d:process.argv[i+1]},ROOT=path.join(path.dirname(fileURLToPath(import.meta.url)),'..');
 const MAP=arg('map',path.join(ROOT,'assets/map')),DATA=arg('data',[path.join(ROOT,'../data'),'/home/claude/work/data'].find(d=>fs.existsSync(path.join(d,'osm_all.json')))||''),OUT=arg('out',path.join(MAP,'sectors.json')),BASE=arg('baseline'),J=f=>JSON.parse(fs.readFileSync(f,'utf8'));
-const m=J(path.join(MAP,'map.json')),R=J(path.join(MAP,'roads.json')),gj=J(path.join(MAP,'area.geojson')),P=c=>[(c[0]-m.lon0)*m.kx,-(c[1]-m.lat0)*m.ky],S=100,WX=(44.8368-m.lon0)*m.kx;
+const m=J(path.join(MAP,'map.json')),R=J(path.join(MAP,'roads.json')),gj=J(path.join(MAP,'area.geojson')),P=c=>[(c[0]-m.lon0)*m.kx,-(c[1]-m.lat0)*m.ky],S=100,WX=m.x0;
 const inP=(x,z,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 const area=p=>{let s=0;for(let i=0,j=p.length-1;i<p.length;j=i++)s+=p[j][0]*p[i][1]-p[i][0]*p[j][1];return Math.abs(s/2)},cen=p=>{let s=0,x=0,z=0;const[ox,oz]=p[0];for(let i=0,j=p.length-1;i<p.length;j=i++){const ax=p[j][0]-ox,az=p[j][1]-oz,bx=p[i][0]-ox,bz=p[i][1]-oz,c=ax*bz-bx*az;s+=c;x+=(ax+bx)*c;z+=(az+bz)*c}return s?[ox+x/3/s,oz+z/3/s]:[ox,oz]};
 const sd=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz;let t=l?((x-a[0])*dx+(z-a[1])*dz)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)};
 // a izinin b ilə örtülən payı (1 m-lik nöqtələr)
 const cover=(a,b)=>{const x=a.map(p=>p[0]),z=a.map(p=>p[1]),x0=Math.min(...x),x1=Math.max(...x),z0=Math.min(...z),z1=Math.max(...z),k=Math.max(.5,Math.sqrt((x1-x0)*(z1-z0)/300));let n=0,h=0;for(let u=x0+k/2;u<x1;u+=k)for(let v=z0+k/2;v<z1;v+=k)if(inP(u,v,a)){n++;if(inP(u,v,b))h++}return n?h/n:0};
-const ring=c=>{const r=c.map(P);if(r.length>1&&Math.hypot(r[0][0]-r.at(-1)[0],r[0][1]-r.at(-1)[1])<.01)r.pop();return r},inMap=([x,z])=>x>WX&&x<m.halfX&&Math.abs(z)<m.halfZ;
+const ring=c=>{const r=c.map(P);if(r.length>1&&Math.hypot(r[0][0]-r.at(-1)[0],r[0][1]-r.at(-1)[1])<.01)r.pop();return r},inMap=([x,z])=>x>m.x0&&x<m.x1&&z>m.z0&&z<m.z1;
 // ---------- mənbə binaları
 const fd=path.join(MAP,'features'),feats=fs.existsSync(fd)?fs.readdirSync(fd).filter(f=>f.endsWith('.json')).map(f=>J(path.join(fd,f))):[],rejF=feats.flatMap(f=>f.reject||[]),rej=new Map(rejF.map(r=>[r.id,r])),rec=feats.flatMap(f=>f.recover||[]),dropK=feats.flatMap(f=>f.drop||[]);
 let src=[],how='area.geojson';const pq=DATA&&path.join(DATA,'building.parquet');
@@ -35,7 +35,7 @@ const dk=dropK.map(k=>k.split('_').map(Number)),keyOf=r=>{let best=null;for(let 
 for(const s of src)if(s.g===undefined){const hit=nearG(s.c,60).find(g=>cover(s.r,G[g].r)>.4||G[g].s!==undefined&&cover(G[g].r,s.r)>.6),rj=rej.get(s.id)||rejF.find(r=>Math.hypot(r.x-s.c[0],r.z-s.c[1])<1);
  s.why=(o=>dk.some(k=>Math.hypot(k[0]-o[0],k[1]-o[1])<4.6))(keyOf(s.r))?'replaced':s.A<9?'tiny':hit!==undefined?'merged':rj?'notseen':onRoad(s.r)?'road':!gj.features.some(f=>f.properties.building&&(c=>inP(...s.c,c))(ring(f.geometry.coordinates[0])))?'filtered':'unknown'}
 // ---------- sektorlar
-const X0=Math.floor(Math.min(WX,...G.map(g=>g.c[0]))/S),X1=Math.floor((m.halfX-1e-6)/S),Z0=Math.floor(-m.halfZ/S),Z1=Math.floor((m.halfZ-1e-6)/S);
+const X0=Math.floor(Math.min(WX,...G.map(g=>g.c[0]))/S),X1=Math.floor((m.x1-1e-6)/S),Z0=Math.floor(m.z0/S),Z1=Math.floor((m.z1-1e-6)/S);
 const sec=new Map(),mk=()=>({src:0,sv:{},b:0,k:{},sr:{},miss:{},ext:{},mv:0,mvM:0,cut:0,rd:0,rs:0,jn:0,de:0,en:[0,0,0,0],gt:0,poi:{},un:[],tr:0,pl:0,o:{},use:{},land:0});
 for(let i=X0;i<=X1;i++)for(let j=Z0;j<=Z1;j++)sec.set(i+'_'+j,mk());let extra=0;
 const at=(x,z)=>{const k=Math.floor(x/S)+'_'+Math.floor(z/S);let s=sec.get(k);if(!s){extra++;sec.set(k,s=mk())}return s},inc=(o,k,n=1)=>o[k]=(o[k]||0)+n;
