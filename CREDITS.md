@@ -115,3 +115,10 @@ Modellər istifadəçinin verdiyi GTA V mod arxivlərindən GLB formatına çevr
 Çevirmə: orijinal həndəsədən kənardan və sürücü yerindən heç vaxt görünməyən üçbucaqlar atılıb, qalanı millimetr dəqiqliyi ilə sadələşdirilib, bütün teksturalar WebP-yə keçirilib. Oyunun (GTA V) ortaq teksturaları arxivlərdə yoxdur, onların yerinə düz rəng qoyulub. Ölçü real təkər bazasına görə düzəldilib.
 
 Hava məlumatı: [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), yalnız qeyri-kommersiya istifadəsi üçün.
+
+## Yol örtüyü və sürət maneələri üçün yoxlanan sənədlər (2027-01-02)
+Tam siyahı, hər tapıntının etibarlılığı və oyuna daxil edilib-edilmədiyi: `assets/map/db/evidence.json`. Yalnız faktlar istifadə olunub, şəkil götürülməyib.
+- Marneuli FM: 2021-ci il infrastruktur layihələri, https://marneulifm.ge/ka/politika/article/39289
+- Marneuli bələdiyyəsi: 2024–2027 kapital büdcəsi, https://marneuli.gov.ge/uploads_script/public_library/tmp/phpROH8b8.pdf
+- Dünya Bankı: Şüləvər–Qırmızı Körpü yolu, km 7–12, https://documents1.worldbank.org/curated/en/921751521121883297/pdf/SFG4143-V5-EA-P122204-PUBLIC-Disclosed-3-15-2018.pdf
+- OpenStreetMap (ODbL): sürət maneələri, avtobus dayanacağı, küçə örtükləri

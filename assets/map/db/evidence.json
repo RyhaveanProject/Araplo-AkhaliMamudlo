@@ -1,0 +1,126 @@
+{
+ "date": "2027-01-02",
+ "items": [
+  {
+   "what": "Araplı daxili yolları asfalt",
+   "edges": [
+    64,
+    65,
+    67,
+    69,
+    74,
+    87,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    130,
+    131,
+    132
+   ],
+   "metres": 2127,
+   "status": "PARTIAL",
+   "why": "2021 büdcə planı; işin bitdiyini göstərən sənəd tapılmadı, küçələrin siyahısı yoxdur. OSM etiketləri bu küçələrdə 2011-dəndir",
+   "src": "https://marneulifm.ge/ka/politika/article/39289"
+  },
+  {
+   "what": "Şüləvər–Qırmızı Körpü yolunun eni 7.6 → 6.0 m",
+   "edges": 34,
+   "status": "PARTIAL",
+   "why": "sənəd qonşu km 7–12 hissəsinə aiddir, xəritədəki km 0–7 üçün sənəd tapılmadı",
+   "src": "https://documents1.worldbank.org/curated/en/921751521121883297/pdf/SFG4143-V5-EA-P122204-PUBLIC-Disclosed-3-15-2018.pdf"
+  },
+  {
+   "what": "sürət maneəsi",
+   "x": -2927.2,
+   "z": -893.9,
+   "status": "PARTIAL",
+   "why": "yeri OSM-dən; hündürlük və rəng standart götürülüb, ölçülməyib",
+   "checked": "2025-07-25",
+   "src": "https://www.openstreetmap.org/node/454077513"
+  },
+  {
+   "what": "avtobus dayanacağı მარეთი",
+   "x": -4015.6,
+   "z": 449.7,
+   "status": "PARTIAL",
+   "why": "yeri OSM-dən, köşkü olub-olmadığı bilinmir, yalnız nişan qoyulub",
+   "checked": "2024-07-30",
+   "src": "https://www.openstreetmap.org/node/5165664822"
+  },
+  {
+   "what": "sürət maneəsi",
+   "x": -3428.5,
+   "z": -167.3,
+   "status": "PARTIAL",
+   "why": "yeri OSM-dən; hündürlük və rəng standart götürülüb, ölçülməyib",
+   "checked": "2019-06-12",
+   "src": "https://www.openstreetmap.org/node/5550718179"
+  },
+  {
+   "what": "sürət maneəsi",
+   "x": -3465.3,
+   "z": -118.7,
+   "status": "PARTIAL",
+   "why": "yeri OSM-dən; hündürlük və rəng standart götürülüb, ölçülməyib",
+   "checked": "2019-06-12",
+   "src": "https://www.openstreetmap.org/node/5550718180"
+  },
+  {
+   "what": "sürət maneəsi",
+   "x": -3020.0,
+   "z": -965.0,
+   "status": "PARTIAL",
+   "why": "yeri OSM-dən; hündürlük və rəng standart götürülüb, ölçülməyib",
+   "checked": "2026-02-02",
+   "src": "https://www.openstreetmap.org/node/13042803097"
+  },
+  {
+   "what": "sürət maneəsi",
+   "x": -3036.2,
+   "z": -969.6,
+   "status": "PARTIAL",
+   "why": "yeri OSM-dən; hündürlük və rəng standart götürülüb, ölçülməyib",
+   "checked": "2025-07-25",
+   "src": "https://www.openstreetmap.org/node/13519398667"
+  },
+  {
+   "what": "Daştəpədə 2 446 m daxili yol asfaltlandı (iyun 2020)",
+   "status": "note",
+   "why": "oyunda Daştəpə küçələrinin 3.7 km-i onsuz da asfaltdır; hansı küçələr olduğu yazılmayıb",
+   "src": "https://www.youtube.com/watch?v=IgiNVxPUy2o"
+  },
+  {
+   "what": "Daştəpə daxili yolları (450 min GEL) və idman meydançası planda, 2024–2027",
+   "status": "note",
+   "why": "yeri göstərilməyib",
+   "src": "https://marneuli.gov.ge/uploads_script/public_library/tmp/phpROH8b8.pdf"
+  },
+  {
+   "what": "Metsamula giriş yolunun asfaltlanması, Şüləvər (keçmiş Naxalovka) yolunun təmiri, 2024–2027 planı",
+   "status": "note",
+   "why": "küçənin adı və uzunluğu yoxdur",
+   "src": "https://marneuli.gov.ge/uploads_script/public_library/tmp/phpROH8b8.pdf"
+  },
+  {
+   "what": "Seyidqocalı məktəbində mini futbol/basketbol meydançası (tender, iyun 2021)",
+   "status": "note",
+   "why": "həyətdə dəqiq yeri bilinmir, çəkilmədi",
+   "src": "https://droa.ge/?p=107102"
+  },
+  {
+   "what": "Alget–Sadaxlı 4 zolaqlı magistralı (Araplı yaxınlığında qovşaq) hələ tikilmir, tender iyun 2026-da yenidən elan olunub",
+   "status": "note",
+   "why": "xəritədə olmamalıdır",
+   "src": "https://report.az/en/region/georgia-reopens-tender-for-rustavi-red-bridge-highway-project"
+  },
+  {
+   "what": "Sentinel-2, 2022–2026 yay şəkilləri: küçələrin örtüyü",
+   "status": "note",
+   "why": "10 m piksel 4–5 m-lik küçənin örtüyünü etibarlı ayırmır, nəticə istifadə olunmadı",
+   "src": "https://registry.opendata.aws/sentinel-2-l2a-cogs/"
+  }
+ ]
+}

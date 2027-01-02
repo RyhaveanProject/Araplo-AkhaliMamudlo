@@ -30,7 +30,7 @@ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.12,24000);le
 const gscene=new THREE.Scene(),gcam=new THREE.PerspectiveCamera(34,1,.1,100);
 let composer=null,bloom=null,rpass=null;
 function resize(){const w=VW,h=VH,pr=Math.min(devicePixelRatio||1,S.gfx.pixel)*dyn;renderer.setPixelRatio(pr);renderer.setSize(w,h,false);cam.aspect=gcam.aspect=w/h;cam.updateProjectionMatrix();gcam.updateProjectionMatrix();if(composer){composer.setPixelRatio(pr);composer.setSize(w,h)}}
-function setupFx(){composer?.dispose?.();composer=null;if(S.gfx.fx){const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:S.gfx.aa==='off'?0:4});composer=new EffectComposer(renderer,rt);rpass=new RenderPass(scene,cam);bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.2,.4,1);composer.addPass(rpass);composer.addPass(bloom);composer.addPass(new OutputPass())}resize()}
+function setupFx(){composer?.dispose?.();composer=null;if(S.gfx.fx){const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:S.gfx.aa==='off'?0:4});composer=new EffectComposer(renderer,rt);rpass=new RenderPass(scene,cam);bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.2,.3,1.15);composer.addPass(rpass);composer.addPass(bloom);composer.addPass(new OutputPass())}resize()}
 // klaviatura açıq olanda ölçünü dəyişmirik, yoxsa qarajda panel sıxılır
 function onVp(){orient();if(touch&&typing())return;if(setVp())resize();scrollTo(0,0);if(state==='map')bmDraw()}
 const vpSoon=()=>{onVp();for(const t of[120,400,900])setTimeout(onVp,t)};
@@ -231,7 +231,7 @@ function tick(dt){if(state==='load')return;renderer.info.reset();if(state==='gar
  let ns=null,nd=99;for(const o of traffic.cars){const d=Math.hypot(o.x-plv.x,o.z-plv.z);if(d<nd){nd=d;ns=o}if(o.honk)snd.play('horn2',clamp(1-d/40,0,1)*.6)}if(ns){const dx=ns.x-plv.x,dz=ns.z-plv.z,y=veh.yaw;snd.npc(live&&state==='play'?ns:null,nd,(dx*Math.cos(y)-dz*Math.sin(y))/Math.max(4,nd),veh.C.snd)}
  let sf=0,sl=0,th=0;for(const w of veh.W)if(w.on){sf=Math.max(sf,w.surf);if(w.N>300)sl=Math.max(sl,w.slip);th=Math.max(th,w.N/(veh.C.mass*2.45))}
  snd.update({rpm:veh.rpm,load:veh.thrEff||0,ev:veh.ev&&(veh.C.hybrid||veh.C.ev),slip:sl,surf:sf,speed:Math.abs(veh.speed),inside:camMode===1,horn:inp.horn,paused:state!=='play',night:E.night>.6,hour:dn.hour,brake:veh.ped||0,engineOn:veh.engineOn,crank:veh.crank||0,thump:th});
- if(state==='play')hud(dt);if(window.game.nodraw)return;if(state==='play'||state==='menu')reflStep();renderer.toneMappingExposure=world.exp;if(composer){bloom.strength=.07+.33*E.night;composer.render(dt)}else renderer.render(scene,cam)}
+ if(state==='play')hud(dt);if(window.game.nodraw)return;if(state==='play'||state==='menu')reflStep();renderer.toneMappingExposure=world.exp;if(composer){bloom.strength=(.07+.13*E.night)*(camMode===1?.6:1);composer.render(dt)}else renderer.render(scene,cam)}
 // iPhone Safari-də tam ekran yalnız ana ekrandan açanda olur: bir dəfə kiçik ipucu
 function a2hs(){const ua=navigator.userAgent,ios=/iPhone|iPod/.test(ua)&&/Safari/.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS|GSA/.test(ua),full=navigator.standalone||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;if(!ios||full||S.hintHome)return;$('#a2hs').hidden=false;S.hintHome=true;save();$('#a2x').onclick=()=>$('#a2hs').hidden=true;$('#bstart').addEventListener('click',()=>$('#a2hs').hidden=true,{once:true})}
 // ---------- başlanğıc

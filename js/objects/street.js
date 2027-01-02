@@ -1,7 +1,7 @@
 // Küçə və elektrik: 110 kV dayaqlar, yarımstansiya, rabitə dirəkləri, keçid nişanları, zebra, evlərə gedən xətlər
 // Yer OSM-dəndir; hündürlük, dayaq forması, avadanlıq conf:'approx'. Məlumat: tools/gen/12-street.mjs
 import * as THREE from 'three';
-import {terrainH,outerH,M} from '../map.js';
+import {bumpH,terrainH,outerH,M} from '../map.js';
 import {L,lin,wireMat} from '../geo.js';
 const wireLV=wireMat(.02),wireHV=wireMat(.09),paintM=new THREE.MeshStandardMaterial({color:0xe9e7df,roughness:.7,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-24});
 const ZN=[.52,.53,.52],CON=[.72,.71,.68],RED=lin('#c0201c'),WH=[1.15,1.15,1.12],BRN=[.19,.1,.07];
@@ -46,7 +46,7 @@ export const kinds={
  // {a: üzün baxdığı istiqamət (gələn sürücüyə), n: yol sayı}
  rxing:{near(G,o,cx,cz,segs){cross(G,o.x-cx,terrainH(o.x,o.z),o.z-cz,o.a,o.n>1);ring(o,segs,.08)}},
  // {a: yol istiqaməti, w: yol eni}
- zebra:{near(G,o,cx,cz,segs,extra){const p=[],ix=[],dx=Math.cos(o.a),dz=Math.sin(o.a),n=Math.floor((o.w-.3)/1),v0=-(n-1)/2;for(let i=0;i<n;i++)for(let k=0;k<4;k++){const b=p.length/3;for(const[u,v]of[[-2+k,-.25],[-1+k,-.25],[-1+k,.25],[-2+k,.25]]){const x=o.x+dx*u-dz*(v0+i+v),z=o.z+dz*u+dx*(v0+i+v);p.push(x-cx,terrainH(x,z)+.04,z-cz)}ix.push(b,b+2,b+1,b,b+3,b+2)}
+ zebra:{near(G,o,cx,cz,segs,extra){const p=[],ix=[],dx=Math.cos(o.a),dz=Math.sin(o.a),n=Math.floor((o.w-.3)/1),v0=-(n-1)/2;for(let i=0;i<n;i++)for(let k=0;k<4;k++){const b=p.length/3;for(const[u,v]of[[-2+k,-.25],[-1+k,-.25],[-1+k,.25],[-2+k,.25]]){const x=o.x+dx*u-dz*(v0+i+v),z=o.z+dz*u+dx*(v0+i+v);p.push(x-cx,terrainH(x,z)+.045+bumpH(x,z),z-cz)}ix.push(b,b+2,b+1,b,b+3,b+2)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(p.map((_,i)=>i%3===1?1:0),3));g.setIndex(ix);const m=new THREE.Mesh(g,paintM);m.receiveShadow=true;m.renderOrder=6;extra.push(m)}},
  // dirəkdən evə: p:[dirək x,z, divar x,z, h,...]  h divar bağlama nöqtəsi yerdən
  drops:{near(G,o,cx,cz,segs,extra){const W=[];for(let i=0;i<o.p.length;i+=5){const[a,b,c,d,h]=o.p.slice(i,i+5),A=[a-cx,terrainH(a,b)+7.1,b-cz],B=[c-cx,terrainH(c,d)+h,d-cz];sagL(W,A,B,Math.hypot(a-c,b-d)*.02,3)}lines(W,extra,wireLV)}}
